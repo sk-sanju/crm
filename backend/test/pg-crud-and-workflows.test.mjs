@@ -1,0 +1,420 @@
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import test, { after, before } from 'node:test';
+import { backendDir, require } from './load-source.mjs';
+import { startApp, validWizardPayload } from './setup/helpers/app.mjs';
+import { disconnect, startPostgres } from './setup/helpers/pg.mjs';
+
+let pg;
+let app;
+let token;
+
+before(async () => {
+  process.env.JWT_SECRET = 'test-secret';
+  process.env.DATABASE = '';
+  pg = await startPostgres();
+  process.env.DATABASE_URL = pg.uri();
+  app = await startApp();
+
+  const payload = validWizardPayload();
+  const setup = await app.request('POST', '/api/setup', { body: payload });
+  assert.equal(setup.status, 200, setup.text);
+
+  const login = await app.request('POST', '/api/login', {
+    body: { email: payload.email, password: payload.password },
+  });
+  assert.equal(login.status, 200, login.text);
+  token = login.body.result.token;
+});
+
+after(async () => {
+  await app.close();
+  await disconnect();
+  await pg.stop();
+});
+
+test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, settings, and auth work end-to-end on PostgreSQL', async () => {
+  // 1. Client CRUD + search + filter + listAll
+  const clientRes = await app.request('POST', '/api/client/create', {
+    token,
+    body: { name: 'Acme Corp', email: 'acme@example.com', phone: '555-0100', country: 'US' },
+  });
+  assert.equal(clientRes.status, 200, clientRes.text);
+  const clientId = clientRes.body.result._id;
+  assert.ok(clientId);
+
+  const clientList = await app.request('GET', '/api/client/list?fields=name&q=Acme', { token });
+  assert.equal(clientList.status, 200);
+  assert.equal(clientList.body.result.length, 1);
+
+  const clientFilter = await app.request('GET', '/api/client/filter?filter=enabled&equal=true', { token });
+  assert.equal(clientFilter.status, 200);
+  assert.equal(clientFilter.body.result.length, 1);
+
+  const clientUpdate = await app.request('PATCH', `/api/client/update/${clientId}`, {
+    token,
+    body: { phone: '555-0199', unknownIgnored: 'x' },
+  });
+  assert.equal(clientUpdate.status, 200, clientUpdate.text);
+  assert.equal(clientUpdate.body.result.phone, '555-0199');
+
+  // 2. Category + Product + InventoryStock
+  const catRes = await app.request('POST', '/api/productcategory/create', {
+    token,
+    body: { name: 'Hardware', description: 'Tools' },
+  });
+  assert.equal(catRes.status, 200, catRes.text);
+  const categoryId = catRes.body.result._id;
+
+  const prodRes = await app.request('POST', '/api/product/create', {
+    token,
+    body: {
+      name: 'Widget Pro',
+      sku: 'WGT-100',
+      category: categoryId,
+      price: 50,
+      costPrice: 20,
+      stockQuantity: 10,
+      minStock: 3,
+      unit: 'pcs',
+      taxRate: 10,
+    },
+  });
+  assert.equal(prodRes.status, 200, prodRes.text);
+  const productId = prodRes.body.result._id;
+  assert.equal(prodRes.body.result.availableQuantity, 10);
+
+  const stockAdd = await app.request('POST', '/api/inventorystock/create', {
+    token,
+    body: { product: productId, type: 'in', quantity: 5, unitCost: 20, notes: 'Restock' },
+  });
+  assert.equal(stockAdd.status, 200, stockAdd.text);
+
+  const stockList = await app.request('GET', '/api/inventorystock/list?q=Widget&fields=product.name,product.sku', { token });
+  assert.equal(stockList.status, 200, stockList.text);
+  assert.equal(stockList.body.result.length, 1);
+  assert.equal(stockList.body.result[0].product.name, 'Widget Pro');
+
+  const stockSearch = await app.request('GET', '/api/inventorystock/search?q=WGT-100&fields=product.sku', { token });
+  assert.equal(stockSearch.status, 200, stockSearch.text);
+  assert.equal(stockSearch.body.result.length, 1);
+
+  const prodSummary = await app.request('GET', '/api/product/summary', { token });
+  assert.equal(prodSummary.status, 200, prodSummary.text);
+  assert.equal(prodSummary.body.result.totalStockQuantity, 15);
+
+  // 3. Invoice create (deducts stock) + update + summary + Payment create/update/remove
+  const nowIso = new Date().toISOString();
+  const expIso = new Date(Date.now() + 7 * 86400000).toISOString();
+  const invRes = await app.request('POST', '/api/invoice/create', {
+    token,
+    body: {
+      client: clientId,
+      items: [{ product: productId, itemName: 'Widget Pro', quantity: 2, price: 50 }],
+      taxRate: 10,
+      discount: 0,
+      status: 'sent',
+      date: nowIso,
+      expiredDate: expIso,
+    },
+  });
+  assert.equal(invRes.status, 200, invRes.text);
+  const invoiceId = invRes.body.result._id;
+  assert.equal(invRes.body.result.subTotal, 100);
+  assert.equal(invRes.body.result.taxTotal, 10);
+  assert.equal(invRes.body.result.total, 110);
+
+  const prodAfterInv = await app.request('GET', `/api/product/read/${productId}`, { token });
+  assert.equal(prodAfterInv.body.result.stockQuantity, 13);
+
+  const payRes = await app.request('POST', '/api/payment/create', {
+    token,
+    body: { client: clientId, invoice: invoiceId, amount: 50, number: 1, date: nowIso, ref: 'CASH-1' },
+  });
+  assert.equal(payRes.status, 200, payRes.text);
+  const paymentId = payRes.body.result._id;
+
+  const invRead = await app.request('GET', `/api/invoice/read/${invoiceId}`, { token });
+  assert.equal(invRead.status, 200);
+  assert.equal(invRead.body.result.credit, 50);
+  assert.equal(invRead.body.result.paymentStatus, 'partially');
+  assert.equal(invRead.body.result.createdBy.name, 'Jane Owner');
+
+  const payUpdate = await app.request('PATCH', `/api/payment/update/${paymentId}`, {
+    token,
+    body: { amount: 110, number: 1, date: nowIso, ref: 'CASH-1' },
+  });
+  assert.equal(payUpdate.status, 200, payUpdate.text);
+
+  const invReadPaid = await app.request('GET', `/api/invoice/read/${invoiceId}`, { token });
+  assert.equal(invReadPaid.body.result.paymentStatus, 'paid');
+
+  const paySummary = await app.request('GET', '/api/payment/summary', { token });
+  assert.equal(paySummary.status, 200);
+  assert.equal(paySummary.body.result.total, 110);
+
+  const invSummary = await app.request('GET', '/api/invoice/summary', { token });
+  assert.equal(invSummary.status, 200);
+  assert.equal(invSummary.body.result.total, 110);
+
+  const clientSummary = await app.request('GET', '/api/client/summary', { token });
+  assert.equal(clientSummary.status, 200);
+  assert.equal(clientSummary.body.result.active, 100);
+
+  // 4. SalesOrder draft (reserves stock) -> convert to Invoice
+  const soRes = await app.request('POST', '/api/salesorder/create', {
+    token,
+    body: {
+      client: clientId,
+      items: [{ product: { _id: productId, name: 'Widget Pro' }, itemName: 'Widget Pro', quantity: 3, price: 50 }],
+      taxRate: 0,
+      discount: 0,
+      status: 'draft',
+      date: nowIso,
+      expiredDate: expIso,
+    },
+  });
+  assert.equal(soRes.status, 200, soRes.text);
+  const soId = soRes.body.result._id;
+
+  const prodAfterSo = await app.request('GET', `/api/product/read/${productId}`, { token });
+  assert.equal(prodAfterSo.body.result.reservedQuantity, 3);
+  assert.equal(prodAfterSo.body.result.availableQuantity, 10);
+
+  const convertSo = await app.request('GET', `/api/salesorder/convert/${soId}`, { token });
+  assert.equal(convertSo.status, 200, convertSo.text);
+
+  const prodAfterConvert = await app.request('GET', `/api/product/read/${productId}`, { token });
+  assert.equal(prodAfterConvert.body.result.reservedQuantity, 0);
+  assert.equal(prodAfterConvert.body.result.stockQuantity, 10);
+
+  // 5. Quote, Lead, PaymentMode, Taxes
+  const quoteRes = await app.request('POST', '/api/quote/create', {
+    token,
+    body: {
+      client: clientId,
+      items: [{ product: productId, itemName: 'Widget Pro', quantity: 1, price: 50, total: 50 }],
+      taxRate: 0,
+      status: 'draft',
+      date: nowIso,
+      expiredDate: expIso,
+      number: 1,
+      year: 2026,
+    },
+  });
+  assert.equal(quoteRes.status, 200, quoteRes.text);
+
+  const leadRes = await app.request('POST', '/api/lead/create', {
+    token,
+    body: { firstName: 'Sam', lastName: 'Prospect', status: 'interested' },
+  });
+  assert.equal(leadRes.status, 200, leadRes.text);
+  assert.equal((await app.request('GET', '/api/lead/summary', { token })).body.result.interested, 1);
+
+  const pmRes = await app.request('POST', '/api/paymentmode/create', {
+    token,
+    body: { name: 'Cash', description: 'Cash mode', isDefault: true },
+  });
+  assert.equal(pmRes.status, 200, pmRes.text);
+  const paymentModeId = pmRes.body.result._id;
+
+  const specialClientRes = await app.request('POST', '/api/client/create', {
+    token,
+    body: { name: 'Acme & Sons (USA)+1', email: 'special@example.com' },
+  });
+  assert.equal(specialClientRes.status, 200, specialClientRes.text);
+  const specialClientId = specialClientRes.body.result._id;
+
+  const searchNewest = await app.request('GET', '/api/client/search?q=&fields=name', { token });
+  assert.equal(searchNewest.status, 200, searchNewest.text);
+  assert.equal(searchNewest.body.result[0]._id, specialClientId);
+
+  const searchSpecial = await app.request(
+    'GET',
+    `/api/client/search?q=${encodeURIComponent('(USA)+1')}&fields=name`,
+    { token }
+  );
+  assert.equal(searchSpecial.status, 200, searchSpecial.text);
+  assert.equal(searchSpecial.body.result.length, 1);
+
+  const soStringIdsRes = await app.request('POST', '/api/salesorder/create', {
+    token,
+    body: {
+      client: specialClientId,
+      items: [{ product: productId, itemName: 'Widget Pro', quantity: 1, price: 50, total: 50 }],
+      taxRate: 10,
+      discount: 0,
+      status: 'draft',
+      date: nowIso,
+      expiredDate: expIso,
+    },
+  });
+  assert.equal(soStringIdsRes.status, 200, soStringIdsRes.text);
+  assert.equal(soStringIdsRes.body.result.client?._id, specialClientId);
+
+  const extraInvRes = await app.request('POST', '/api/invoice/create', {
+    token,
+    body: {
+      client: specialClientId,
+      items: [{ product: productId, itemName: 'Widget Pro', quantity: 1, price: 50 }],
+      taxRate: 0,
+      discount: 0,
+      status: 'sent',
+      date: nowIso,
+      expiredDate: expIso,
+    },
+  });
+  assert.equal(extraInvRes.status, 200, extraInvRes.text);
+
+  const payWithModeRes = await app.request('POST', '/api/payment/create', {
+    token,
+    body: {
+      client: specialClientId,
+      invoice: extraInvRes.body.result._id,
+      paymentMode: paymentModeId,
+      amount: 25,
+      number: 2,
+      date: nowIso,
+      ref: 'PM-CHECK',
+    },
+  });
+  assert.equal(payWithModeRes.status, 200, payWithModeRes.text);
+  const payReadWithMode = await app.request('GET', `/api/payment/read/${payWithModeRes.body.result._id}`, { token });
+  assert.equal(payReadWithMode.status, 200, payReadWithMode.text);
+  assert.equal(payReadWithMode.body.result.paymentMode?._id, paymentModeId);
+  assert.equal(payReadWithMode.body.result.paymentMode?.name, 'Cash');
+
+  const taxRes = await app.request('POST', '/api/taxes/create', {
+    token,
+    body: { taxName: 'VAT', taxValue: 10, isDefault: true },
+  });
+  assert.equal(taxRes.status, 200, taxRes.text);
+
+  // 6. POS full workflow (including subdocument .id() on order items)
+  const posRes = await app.request('POST', '/api/pos/create', {
+    token,
+    body: { name: 'Main Cafe', type: 'coffee_shop' },
+  });
+  assert.equal(posRes.status, 200, posRes.text);
+  const posId = posRes.body.result._id;
+
+  const initRes = await app.request('POST', `/api/pos/${posId}/initialize-sample`, {
+    token,
+    body: { type: 'coffee_shop' },
+  });
+  assert.equal(initRes.status, 200, initRes.text);
+
+  const uncatProdRes = await app.request('POST', '/api/product/create', {
+    token,
+    body: { name: 'Loose Screw', sku: 'SCR-1', price: 2, stockQuantity: 20, enabled: true },
+  });
+  assert.equal(uncatProdRes.status, 200, uncatProdRes.text);
+
+  const menuRes = await app.request('GET', `/api/pos/${posId}/menu`, { token });
+  assert.equal(menuRes.status, 200, menuRes.text);
+  const menuProductId = menuRes.body.result.menu[0].products[0]._id;
+  assert.ok(
+    menuRes.body.result.menu.some(
+      (cat) => cat._id === '__uncategorized__' && cat.products.some((p) => p._id === uncatProdRes.body.result._id)
+    )
+  );
+  const tableId = menuRes.body.result.tables[0]._id;
+
+  const shiftOpen = await app.request('POST', `/api/pos/${posId}/shifts/open`, {
+    token,
+    body: { openingFloat: 100 },
+  });
+  assert.equal(shiftOpen.status, 200, shiftOpen.text);
+  const shiftId = shiftOpen.body.result._id;
+
+  const kitchenOrder = await app.request('POST', `/api/pos/${posId}/orders/kitchen`, {
+    token,
+    body: { items: [{ productId: menuProductId, quantity: 1 }], orderType: 'dine_in', tableId },
+  });
+  assert.equal(kitchenOrder.status, 200, kitchenOrder.text);
+  const orderId = kitchenOrder.body.result._id;
+  const orderItemId = kitchenOrder.body.result.items[0]._id;
+
+  const itemStatusRes = await app.request('PATCH', `/api/pos/${posId}/orders/${orderId}/items/${orderItemId}`, {
+    token,
+    body: { prepStatus: 'ready' },
+  });
+  assert.equal(itemStatusRes.status, 200, itemStatusRes.text);
+  assert.equal(itemStatusRes.body.result.kitchenStatus, 'ready');
+
+  const kdsRes = await app.request('GET', `/api/pos/${posId}/kds?station=barista`, { token });
+  assert.equal(kdsRes.status, 200, kdsRes.text);
+
+  const saleRes = await app.request('POST', `/api/pos/${posId}/process-sale`, {
+    token,
+    body: { orderId, paymentMethod: 'cash', cashTendered: 20, customerPhone: '555-7777', customerName: 'Walk In' },
+  });
+  assert.equal(saleRes.status, 200, saleRes.text);
+  assert.ok(saleRes.body.result.loyalty);
+
+  const analyticsRes = await app.request('GET', `/api/pos/${posId}/analytics`, { token });
+  assert.equal(analyticsRes.status, 200, analyticsRes.text);
+  assert.equal(analyticsRes.body.result.orderCount, 1);
+
+  const shiftClose = await app.request('POST', `/api/pos/${posId}/shifts/${shiftId}/close`, {
+    token,
+    body: { closingCash: 100 + saleRes.body.result.order.total },
+  });
+  assert.equal(shiftClose.status, 200, shiftClose.text);
+  assert.equal(shiftClose.body.result.status, 'closed');
+
+  // 7. Dashboard endpoints
+  for (const path of [
+    '/api/dashboard/overview',
+    '/api/dashboard/revenue-chart',
+    '/api/dashboard/top-products',
+    '/api/dashboard/low-stock',
+    '/api/dashboard/inventory-valuation',
+    '/api/dashboard/payment-breakdown',
+    '/api/dashboard/top-customers',
+  ]) {
+    const dash = await app.request('GET', path, { token });
+    assert.equal(dash.status, 200, `${path} failed: ${dash.text}`);
+  }
+
+  // 8. Settings endpoints + profile update + logout invalidation
+  const updateSetting = await app.request('PATCH', '/api/setting/updateBySettingKey/company_name', {
+    token,
+    body: { settingValue: 'Acme PG Corp' },
+  });
+  assert.equal(updateSetting.status, 200, updateSetting.text);
+  assert.equal(updateSetting.body.result.settingValue, 'Acme PG Corp');
+
+  const bulkSetting = await app.request('PATCH', '/api/setting/updateManySetting', {
+    token,
+    body: { settings: [{ settingKey: 'company_name', settingValue: 'Acme PG Bulk' }] },
+  });
+  assert.equal(bulkSetting.status, 200, bulkSetting.text);
+
+  const logoUpdate = await app.request('PATCH', '/api/setting/updateBySettingKey/company_logo', {
+    token,
+    body: { settingValue: 'https://i.img402.dev/custom-logo.png' },
+  });
+  assert.equal(logoUpdate.status, 200, logoUpdate.text);
+
+  const statusAfterLogo = await app.request('GET', '/api/setup/status');
+  assert.equal(statusAfterLogo.status, 200, statusAfterLogo.text);
+  assert.equal(statusAfterLogo.body.result.companyLogo, 'https://i.img402.dev/custom-logo.png');
+
+  const adminId = (await app.request('GET', '/api/invoice/read/' + invoiceId, { token })).body.result.createdBy._id;
+  const adminReadRes = await app.request('GET', `/api/admin/read/${adminId}`, { token });
+  assert.equal(adminReadRes.status, 200, adminReadRes.text);
+  assert.equal(adminReadRes.body.result.email, 'jane@example.com');
+
+  const pwRes = await app.request('PATCH', '/api/admin/profile/password', {
+    token,
+    body: { password: 'NewSecret123', passwordCheck: 'NewSecret123' },
+  });
+  assert.equal(pwRes.status, 200, pwRes.text);
+
+  const logoutRes = await app.request('POST', '/api/logout', { token });
+  assert.equal(logoutRes.status, 200, logoutRes.text);
+
+  const afterLogout = await app.request('GET', '/api/setting/listAll', { token });
+  assert.equal(afterLogout.status, 401);
+});
