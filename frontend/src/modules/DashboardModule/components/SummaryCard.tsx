@@ -42,14 +42,13 @@ export default function AnalyticSummaryCard({ title, tagColor, data, prefix, isL
         </div>
         <Divider style={{ padding: 0, margin: 0 }} />
         <div className="pad15" style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
-          <Row gutter={[12, 0]} align="middle" justify="space-between" wrap={false} style={{ width: '100%' }}>
+          <Row gutter={[12, 8]} align="middle" justify="space-between" style={{ width: '100%' }}>
             <Col
               className="gutter-row"
-              flex="1 1 auto"
+              flex="1 1 90px"
               style={{
                 textAlign: 'left',
-                borderRight: '1px solid #edf0f5',
-                paddingRight: 10,
+                paddingRight: 8,
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -59,11 +58,12 @@ export default function AnalyticSummaryCard({ title, tagColor, data, prefix, isL
             </Col>
             <Col
               className="gutter-row"
-              flex="auto"
+              flex="0 1 auto"
               style={{
                 display: 'flex',
-                justifyContent: 'center',
+                justifyContent: 'flex-end',
                 alignItems: 'center',
+                maxWidth: '100%',
               }}
             >
               {isLoading ? (
@@ -77,7 +77,7 @@ export default function AnalyticSummaryCard({ title, tagColor, data, prefix, isL
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      maxWidth: '120px',
+                      maxWidth: '100%',
                       overflow: 'hidden',
                       whiteSpace: 'nowrap',
                       textOverflow: 'ellipsis',

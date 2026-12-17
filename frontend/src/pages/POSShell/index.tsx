@@ -3,12 +3,7 @@ import { Navigate, Outlet, useLocation, useNavigate, useParams } from 'react-rou
 import { Spin, Tabs } from 'antd';
 import { BarChartOutlined, FireOutlined, ShoppingCartOutlined, TableOutlined } from '@ant-design/icons';
 import { request } from '@/request';
-
-const label = (icon: React.ReactNode, text: string) => (
-  <span style={{ fontSize: 18, padding: '0 12px' }}>
-    {icon} {text}
-  </span>
-);
+import useResponsive from '@/hooks/useResponsive';
 
 // /pos resolves the single POS (creating it on first use) and redirects to it.
 export const POSEntry: React.FC = () => {
@@ -57,25 +52,65 @@ const POSShell: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const { isMobile } = useResponsive();
+
+  const tabLabel = (icon: React.ReactNode, text: string) => (
+    <span
+      style={{
+        fontSize: isMobile ? 14 : 15,
+        padding: isMobile ? '0 2px' : '0 4px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 6,
+        whiteSpace: 'nowrap',
+      }}
+    >
+      {icon}
+      <span>{text}</span>
+    </span>
+  );
 
   const active = ['kds', 'tables', 'reports'].find((k) => pathname.endsWith(`/${k}`)) || 'open';
   const go = (key: string) => navigate(key === 'open' ? `/pos/${id}` : `/pos/${id}/${key}`);
 
   return (
-    <div style={{ height: 'calc(100vh - 64px)', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div
+      style={{
+        height: isMobile ? 'auto' : 'calc(100vh - 64px)',
+        minHeight: 'calc(100dvh - 64px)',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: isMobile ? 'visible' : 'hidden',
+      }}
+    >
       <Tabs
         activeKey={active}
         onChange={go}
-        size="large"
-        tabBarStyle={{ margin: 0, padding: '0 16px', height: 56, background: '#fff' }}
+        size={isMobile ? 'middle' : 'large'}
+        tabBarStyle={{
+          margin: 0,
+          padding: isMobile ? '0 12px' : '0 16px',
+          height: 46,
+          background: '#fff',
+          borderBottom: '1px solid #e5e9f2',
+          flexShrink: 0,
+        }}
         items={[
-          { key: 'open', label: label(<ShoppingCartOutlined />, 'Open') },
-          { key: 'kds', label: label(<FireOutlined />, 'Production') },
-          { key: 'tables', label: label(<TableOutlined />, 'Tables') },
-          { key: 'reports', label: label(<BarChartOutlined />, 'Reports') },
+          { key: 'open', label: tabLabel(<ShoppingCartOutlined />, 'Open') },
+          { key: 'kds', label: tabLabel(<FireOutlined />, 'Production') },
+          { key: 'tables', label: tabLabel(<TableOutlined />, 'Tables') },
+          { key: 'reports', label: tabLabel(<BarChartOutlined />, 'Reports') },
         ]}
       />
-      <div style={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+      <div
+        style={{
+          flex: 1,
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          overflow: isMobile ? 'visible' : 'auto',
+        }}
+      >
         <Outlet />
       </div>
     </div>

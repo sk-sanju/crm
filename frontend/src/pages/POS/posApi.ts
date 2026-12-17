@@ -1,6 +1,9 @@
 import { request } from '@/request';
 import type {
   PosAnalytics,
+  PosClientSummary,
+  PosConfig,
+  PosEntity,
   PosLoyalty,
   PosMenuResponse,
   PosOrder,
@@ -11,12 +14,17 @@ import type {
 
 const OFFLINE_QUEUE_KEY = 'pos_offline_sales_v1';
 
-interface QueuedSale {
+export interface QueuedSale {
   id: string;
   posId: string;
   payload: SalePayload;
   createdAt: string;
+  attempts?: number;
+  failed?: boolean;
+  lastError?: string;
 }
+
+let flushInFlight: Promise<{ synced: number; remaining: number; failed: number }> | null = null;
 
 function readQueue(): QueuedSale[] {
   try {
@@ -42,37 +50,94 @@ export const posOffline = {
   count(): number {
     return readQueue().length;
   },
+  remove(id: string): QueuedSale[] {
+    const next = readQueue().filter((entry) => entry.id !== id);
+    writeQueue(next);
+    return next;
+  },
   enqueue(posId: string, payload: SalePayload) {
     const queue = readQueue();
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     queue.push({
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      id,
       posId,
-      payload,
+      payload: {
+        ...payload,
+        clientOrderKey: payload.clientOrderKey || id,
+      },
       createdAt: new Date().toISOString(),
+      attempts: 0,
+      failed: false,
     });
     writeQueue(queue);
   },
-  async flush(): Promise<{ synced: number; remaining: number }> {
-    const queue = readQueue();
-    const remaining: QueuedSale[] = [];
-    let synced = 0;
-    for (const entry of queue) {
-      try {
-        const response = await request.post({
-          entity: `/pos/${entry.posId}/process-sale`,
-          jsonData: { ...entry.payload, __offlineSync: true },
-        });
-        if (response && response.success) {
-          synced += 1;
-        } else {
+  async flush(forceRetryFailed = false): Promise<{ synced: number; remaining: number; failed: number }> {
+    if (flushInFlight) return flushInFlight;
+
+    flushInFlight = (async () => {
+      const queue = readQueue();
+      if (queue.length === 0) return { synced: 0, remaining: 0, failed: 0 };
+
+      const remaining: QueuedSale[] = [];
+      let synced = 0;
+      let failed = 0;
+
+      for (const entry of queue) {
+        if (entry.failed && !forceRetryFailed) {
           remaining.push(entry);
+          failed += 1;
+          continue;
         }
-      } catch {
-        remaining.push(entry);
+        try {
+          const response = await request.post({
+            entity: `/pos/${entry.posId}/process-sale`,
+            jsonData: {
+              ...entry.payload,
+              clientOrderKey: entry.payload.clientOrderKey || entry.id,
+              __offlineSync: true,
+            },
+          });
+          if (response && response.success) {
+            synced += 1;
+          } else {
+            // Backend rejected the request explicitly (e.g., 4xx stock/validation error).
+            failed += 1;
+            remaining.push({
+              ...entry,
+              attempts: (entry.attempts || 0) + 1,
+              failed: true,
+              lastError: String(response?.message || 'Validation rejected by server'),
+            });
+          }
+        } catch (error: any) {
+          const status = error?.response?.status;
+          const serverMsg = error?.response?.data?.message || error?.message || 'Network error';
+          if (status && status >= 400 && status < 500) {
+            failed += 1;
+            remaining.push({
+              ...entry,
+              attempts: (entry.attempts || 0) + 1,
+              failed: true,
+              lastError: String(serverMsg),
+            });
+          } else {
+            remaining.push({
+              ...entry,
+              attempts: (entry.attempts || 0) + 1,
+              lastError: String(serverMsg),
+            });
+          }
+        }
       }
+      writeQueue(remaining);
+      return { synced, remaining: remaining.length, failed };
+    })();
+
+    try {
+      return await flushInFlight;
+    } finally {
+      flushInFlight = null;
     }
-    writeQueue(remaining);
-    return { synced, remaining: remaining.length };
   },
 };
 
@@ -87,6 +152,32 @@ export const posApi = {
   getMenu: async (id: string): Promise<PosMenuResponse> => {
     const response = await request.get({ entity: `/pos/${id}/menu` });
     return unwrap<PosMenuResponse>(response);
+  },
+
+  updatePos: async (
+    id: string,
+    data: { name?: string; type?: PosEntity['type']; config?: PosConfig }
+  ): Promise<PosEntity> => {
+    const response = await request.update({
+      entity: 'pos',
+      id,
+      jsonData: data as Record<string, unknown>,
+    });
+    return unwrap<PosEntity>(response);
+  },
+
+  createQuickClient: async (data: {
+    name: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    customerType: 'retail' | 'wholesale';
+  }): Promise<PosClientSummary> => {
+    const response = await request.create({
+      entity: 'client',
+      jsonData: data as Record<string, unknown>,
+    });
+    return unwrap<PosClientSummary>(response);
   },
 
   initializeSample: async (id: string, type: string) => {
@@ -178,6 +269,9 @@ export const posApi = {
     order?: PosOrder;
     change?: number;
     paidTotal?: number;
+    paymentStatus?: string;
+    rewardDiscount?: number;
+    deduplicated?: boolean;
     loyalty?: PosLoyalty;
   }> => {
     const response = await request.post({
@@ -220,7 +314,8 @@ export const posApi = {
 
   lookupCustomer: async (id: string, q: string): Promise<{
     loyalty: PosLoyalty | null;
-    client: { _id?: string; name?: string; phone?: string } | null;
+    client: PosClientSummary | null;
+    clients?: PosClientSummary[];
     recentOrders: PosOrder[];
   }> => {
     const response = await request.get({ entity: `/pos/${id}/customer-lookup?q=${encodeURIComponent(q)}` });

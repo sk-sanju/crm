@@ -58,10 +58,9 @@ export default function UpdateSettingForm({ config, children, withUpload, upload
         <Form
           form={form}
           onFinish={onSubmit}
-          // onValuesChange={handleValuesChange}
-          labelCol={{ span: 10 }}
+          labelCol={{ xs: { span: 24 }, sm: { span: 8 } }}
           labelAlign="left"
-          wrapperCol={{ span: 16 }}
+          wrapperCol={{ xs: { span: 24 }, sm: { span: 16 } }}
         >
           {children}
           <Form.Item

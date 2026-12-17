@@ -52,10 +52,10 @@ const AdminInfo = ({ config }: any) => {
           padding: '20px 0px',
         }}
       ></PageHeader>
-      <Row align="middle">
-        <Col xs={{ span: 24 }} sm={{ span: 7 }} md={{ span: 5 }}>
+      <Row gutter={[24, 16]} align="middle">
+        <Col xs={24} sm={7} md={5} style={{ display: 'flex', justifyContent: 'center' }}>
           <Avatar
-            className="last left"
+            className="last"
             src={
               currentAdmin?.photo
                 ? /^https?:\/\//i.test(currentAdmin.photo)
@@ -75,8 +75,8 @@ const AdminInfo = ({ config }: any) => {
             {currentAdmin?.name.charAt(0).toUpperCase()}
           </Avatar>
         </Col>
-        <Col xs={{ span: 24 }} sm={{ span: 18 }}>
-          <Descriptions column={1} size="middle">
+        <Col xs={24} sm={17} md={19}>
+          <Descriptions column={{ xs: 1, sm: 1, md: 2 }} size="middle">
             <Descriptions.Item label={translate('first name')}>
               {currentAdmin?.name}
             </Descriptions.Item>
@@ -89,14 +89,15 @@ const AdminInfo = ({ config }: any) => {
         </Col>
       </Row>
       <Divider />
-      <Button
-        key={`${uniqueId()}`}
-        icon={<LogoutOutlined />}
-        className="right"
-        onClick={() => navigate('/logout')}
-      >
-        {translate('Logout')}
-      </Button>
+      <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button
+          key={`${uniqueId()}`}
+          icon={<LogoutOutlined />}
+          onClick={() => navigate('/logout')}
+        >
+          {translate('Logout')}
+        </Button>
+      </div>
     </>
   );
 };

@@ -136,53 +136,57 @@ export default function ReadItem({ config, selectedItem }: any) {
           </Button>,
         ]}
         style={{
-          padding: '20px 0px',
+          padding: '16px 0px',
         }}
       >
-        <Row>
-          <Statistic title="Status" value={invoice.status || ''} />
-          <Statistic
-            title={translate('Paid')}
-            value={moneyFormatter({
-              amount: currentErp.amount,
-              currency_code: currentErp.currency,
-            })}
-            style={{
-              margin: '0 32px',
-            }}
-          />
-          <Statistic
-            title={translate('SubTotal')}
-            value={moneyFormatter({
-              amount: invoice.subTotal,
-              currency_code: currentErp.currency,
-            })}
-            style={{
-              margin: '0 32px',
-            }}
-          />
-          <Statistic
-            title={translate('Total')}
-            value={moneyFormatter({ amount: invoice.total, currency_code: currentErp.currency })}
-            style={{
-              margin: '0 32px',
-            }}
-          />
+        <Row gutter={[16, 16]}>
+          <Col xs={12} sm={6}>
+            <Statistic title="Status" value={invoice.status || '-'} />
+          </Col>
+          <Col xs={12} sm={6}>
+            <Statistic
+              title={translate('Paid')}
+              value={moneyFormatter({
+                amount: currentErp.amount,
+                currency_code: currentErp.currency,
+              })}
+            />
+          </Col>
+          <Col xs={12} sm={6}>
+            <Statistic
+              title={translate('SubTotal')}
+              value={moneyFormatter({
+                amount: invoice.subTotal,
+                currency_code: currentErp.currency,
+              })}
+            />
+          </Col>
+          <Col xs={12} sm={6}>
+            <Statistic
+              title={translate('Total')}
+              value={moneyFormatter({ amount: invoice.total, currency_code: currentErp.currency })}
+            />
+          </Col>
         </Row>
       </PageHeader>
       <Divider dashed />
-      <Descriptions title={`${translate('Client')} : ${currentErp?.client?.name || 'N/A'}`}>
+      <Descriptions
+        title={`${translate('Client')} : ${currentErp?.client?.name || 'N/A'}`}
+        column={{ xs: 1, sm: 2, md: 3 }}
+      >
         <Descriptions.Item label={translate('Address')}>{client?.address}</Descriptions.Item>
         <Descriptions.Item label={translate('email')}>{client?.email}</Descriptions.Item>
         <Descriptions.Item label={translate('Phone')}>{client?.phone}</Descriptions.Item>
       </Descriptions>
       <Divider />
-      <Row>
-        <Col sm={24} md={12}>
-          <Typography.Title level={5}>{translate('Payment Information')} :</Typography.Title>
+      <Row gutter={[12, 12]} align="middle">
+        <Col xs={24} md={12}>
+          <Typography.Title level={5} style={{ margin: 0 }}>{translate('Payment Information')} :</Typography.Title>
         </Col>
-        <Col sm={24} md={12} style={{ textAlign: 'right' }}>
-          <Button icon={<ExportOutlined />}>{translate('Show invoice')}</Button>
+        <Col xs={24} md={12} style={{ textAlign: 'right' }}>
+          <Button icon={<ExportOutlined />} onClick={() => invoice._id && navigate(`/invoice/read/${invoice._id}`)}>
+            {translate('Show invoice')}
+          </Button>
         </Col>
       </Row>
       <div

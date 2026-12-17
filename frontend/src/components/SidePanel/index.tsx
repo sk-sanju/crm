@@ -60,7 +60,8 @@ export default function SidePanel({ config, topContent, bottomContent, fixHeader
       placement="right"
       onClose={collapsePanel}
       open={!isPanelClose}
-      width={450}
+      width={screens.sm === false ? '100%' : 450}
+      styles={{ wrapper: { maxWidth: '100vw' } }}
     >
       <div
         className="sidePanelContent"

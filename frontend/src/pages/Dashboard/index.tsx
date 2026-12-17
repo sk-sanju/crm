@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Row, Col, Card, Statistic, Spin, Alert, Typography, Tabs, Button, Empty, Tag, Divider } from 'antd';
+import { Row, Col, Card, Statistic, Spin, Alert, Typography, Tabs, Button, Empty, Tag, Divider, Grid } from 'antd';
 import {
   WalletOutlined,
   FileTextOutlined,
@@ -74,6 +74,8 @@ const COLORS = ['#52008c', '#1890ff', '#52c41a', '#faad14', '#f5222d', '#722ed1'
 
 const Dashboard = () => {
   const translate = useLanguage();
+  const screens = Grid.useBreakpoint();
+  const isNarrow = screens.md === false;
   const auth = useSelector(selectAuth);
   const token = auth?.current?.token || auth?.token;
   const moneyFormat = useSelector(selectMoneyFormat);
@@ -219,7 +221,7 @@ const Dashboard = () => {
         </span>
       ),
       children: (
-        <div style={{ padding: 24 }}>
+        <div style={{ padding: isNarrow ? 12 : 24 }}>
           <Card
             title={
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
@@ -228,7 +230,7 @@ const Dashboard = () => {
             }
             style={{ marginBottom: 20, borderRadius: 10, border: '1px solid #edf0f5' }}
           >
-            <div style={{ height: 300 }}>
+            <div style={{ height: isNarrow ? 220 : 300 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={revenueChart.labels.map((label, i) => ({ name: label, value: revenueChart.data[i] }))}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
@@ -349,7 +351,8 @@ const Dashboard = () => {
                                   display: 'flex',
                                   justifyContent: 'space-between',
                                   alignItems: 'center',
-                                  gap: 12,
+                                  flexWrap: 'wrap',
+                                  gap: 8,
                                   padding: '8px 0',
                                   borderBottom: '1px solid #f5f5f5',
                                 }}
@@ -396,7 +399,7 @@ const Dashboard = () => {
         </span>
       ),
       children: (
-        <div style={{ padding: 24 }}>
+        <div style={{ padding: isNarrow ? 12 : 24 }}>
           <Row gutter={[20, 20]} align="stretch">
             <Col xs={24} lg={12}>
               <Card
@@ -409,7 +412,7 @@ const Dashboard = () => {
               >
                 {inventoryValuation && (
                   <>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16, marginBottom: 24 }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 16, marginBottom: 24 }}>
                       <Statistic title={translate('cost_value')} value={formatCurrency(inventoryValuation.summary.totalCostValue)} precision={2} />
                       <Statistic title={translate('retail_value')} value={formatCurrency(inventoryValuation.summary.totalRetailValue)} precision={2} />
                       <Statistic title={translate('potential_profit')} value={formatCurrency(inventoryValuation.summary.potentialProfit)} precision={2} styles={{ content: { color: '#52c41a' } }} />
@@ -427,13 +430,13 @@ const Dashboard = () => {
                             }))}
                             cx="50%"
                             cy="50%"
-                            innerRadius={60}
-                            outerRadius={100}
+                            innerRadius={isNarrow ? 45 : 60}
+                            outerRadius={isNarrow ? 80 : 100}
                             fill="#8884d8"
                             paddingAngle={2}
                             dataKey="value"
                             nameKey="name"
-                            label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
+                            label={isNarrow ? false : ({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                           >
                             {Object.entries(inventoryValuation.byCategory).map((_, i) => (
                               <Cell key={`cell-${i}`} fill={COLORS[i % COLORS.length]} />
@@ -497,7 +500,7 @@ const Dashboard = () => {
                 {topCustomers.length > 0 ? (
                   <div style={{ maxHeight: 350, overflow: 'auto' }}>
                     {topCustomers.map((customer: any, index: number) => (
-                      <div key={customer._id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: index < topCustomers.length - 1 ? '1px solid #f0f0f0' : 'none' }}>
+                      <div key={customer._id} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 12, padding: '12px 0', borderBottom: index < topCustomers.length - 1 ? '1px solid #f0f0f0' : 'none' }}>
                         <div style={{ width: 28, height: 28, borderRadius: '50%', background: COLORS[index % COLORS.length], display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 600, fontSize: 12, flexShrink: 0 }}>
                           {index + 1}
                         </div>
@@ -538,7 +541,7 @@ const Dashboard = () => {
         </span>
       ),
       children: (
-        <div style={{ padding: 24 }}>
+        <div style={{ padding: isNarrow ? 12 : 24 }}>
           <Row gutter={[20, 20]} align="stretch">
             <Col xs={24} lg={12}>
               <Card
@@ -552,14 +555,14 @@ const Dashboard = () => {
                 {data.recentActivity.invoices.length > 0 ? (
                   <div style={{ maxHeight: 500, overflow: 'auto' }}>
                     {data.recentActivity.invoices.map((invoice: any) => (
-                      <div key={invoice._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid #f0f0f0' }}>
-                        <div style={{ minWidth: 0, flex: 1 }}>
+                      <div key={invoice._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '12px 0', borderBottom: '1px solid #f0f0f0' }}>
+                        <div style={{ minWidth: 140, flex: '1 1 160px' }}>
                           <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             #{invoice.number} - {invoice.client?.name || translate('unknown')}
                           </div>
                           <Text type="secondary" style={{ fontSize: 12 }}>{formatDatetime(invoice.created)}</Text>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, textAlign: 'right' }}>
                           <span style={{ fontWeight: 600, color: '#22075e' }}>{formatCurrency(invoice.total)}</span>
                           <Tag color={invoice.paymentStatus === 'paid' ? 'green' : invoice.paymentStatus === 'partially' ? 'gold' : 'red'}>
                             {translate(invoice.paymentStatus)}
@@ -589,14 +592,14 @@ const Dashboard = () => {
                 {data.recentActivity.payments.length > 0 ? (
                   <div style={{ maxHeight: 500, overflow: 'auto' }}>
                     {data.recentActivity.payments.map((payment: any) => (
-                      <div key={payment._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 0', borderBottom: '1px solid #f0f0f0' }}>
-                        <div style={{ minWidth: 0, flex: 1 }}>
+                      <div key={payment._id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: '12px 0', borderBottom: '1px solid #f0f0f0' }}>
+                        <div style={{ minWidth: 140, flex: '1 1 160px' }}>
                           <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {payment.number} - {payment.client?.name || translate('unknown')}
                           </div>
                           <Text type="secondary" style={{ fontSize: 12 }}>{formatDatetime(payment.created)}</Text>
                         </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'right', flexShrink: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, textAlign: 'right' }}>
                           <span style={{ fontWeight: 600, color: '#52c41a' }}>{formatCurrency(payment.amount)}</span>
                           <Tag color="blue">{payment.paymentMode?.name || payment.paymentMethod || translate('payment')}</Tag>
                         </div>
@@ -699,7 +702,7 @@ const Dashboard = () => {
         activeKey={activeTab}
         onChange={setActiveTab}
         items={tabItems}
-        tabBarStyle={{ padding: '0 24px', margin: 0 }}
+        tabBarStyle={{ padding: isNarrow ? '0 12px' : '0 24px', margin: 0 }}
         style={{
           background: '#fff',
           borderRadius: 12,

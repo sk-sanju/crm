@@ -100,7 +100,7 @@ export default function RecentTable({ ...props }: any) {
       dataSource={firstFiveItems()}
       pagination={false}
       loading={isLoading}
-      scroll={{ x: true }}
+      scroll={{ x: 'max-content' }}
     />
   );
 }

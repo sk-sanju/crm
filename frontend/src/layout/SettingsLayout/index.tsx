@@ -43,13 +43,12 @@ export default function SettingsLayout({
           width: '100%',
         }}
       >
-        <Row gutter={[24, 24]} align="top">
+        <Row gutter={[20, 20]} align="top">
           <Col
             className="gutter-row"
-            xs={{ span: 24 }}
-            sm={{ span: 24 }}
-            md={{ span: 17 }}
-            lg={{ span: 18 }}
+            xs={{ span: 24, order: 2 }}
+            md={{ span: 17, order: 1 }}
+            lg={{ span: 18, order: 1 }}
           >
             <div className="whiteBox shadow layoutPadding" style={{ minHeight: '480px' }}>
               {children}
@@ -57,10 +56,9 @@ export default function SettingsLayout({
           </Col>
           <Col
             className="gutter-row"
-            xs={{ span: 24 }}
-            sm={{ span: 24 }}
-            md={{ span: 7 }}
-            lg={{ span: 6 }}
+            xs={{ span: 24, order: 1 }}
+            md={{ span: 7, order: 2 }}
+            lg={{ span: 6, order: 2 }}
           >
             <TopCard title={topCardTitle} cardContent={topCardContent} />
             <div className="whiteBox shadow" style={{ minHeight: '280px' }}>

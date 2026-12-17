@@ -77,6 +77,15 @@ h6 {
 .ant-menu-item {
   height: 36px !important;
 }
+.pos-order-type-segmented {
+  padding: 2px;
+}
+.pos-order-type-segmented .ant-segmented-item-label {
+  padding: 0 9px;
+  min-height: 26px;
+  line-height: 26px;
+  font-size: 13px;
+}
 @media (max-width: 768px) {
   .tabContent .ant-tabs-right > .ant-tabs-content-holder > .ant-tabs-content > .ant-tabs-tabpane {
     padding-right: 0;
@@ -84,6 +93,31 @@ h6 {
   }
   .tabContent .ant-tabs {
     display: block;
+  }
+  .ant-modal {
+    max-width: calc(100vw - 24px) !important;
+    margin: 12px auto !important;
+  }
+  .ant-drawer-content-wrapper {
+    max-width: 100vw !important;
+  }
+  .ant-picker-dropdown {
+    max-width: calc(100vw - 16px) !important;
+    overflow-x: auto;
+  }
+  .ant-picker-panels {
+    flex-direction: column !important;
+  }
+  .ant-table-wrapper {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .ant-descriptions-item-label,
+  .ant-descriptions-item-content {
+    word-break: break-word;
+  }
+  .ant-statistic-content {
+    font-size: 20px !important;
   }
 }
 @media (prefers-reduced-motion: no-preference) {

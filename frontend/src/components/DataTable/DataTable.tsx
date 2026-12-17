@@ -204,6 +204,7 @@ export default function DataTable({ config, extra = [] }: any) {
             onChange={filterTable}
             placeholder={translate('search')}
             allowClear
+            style={{ width: '100%', maxWidth: 220 }}
           />,
           <Button onClick={handelDataTableLoad} key={`${uniqueId()}`} icon={<RedoOutlined />}>
             {translate('Refresh')}
@@ -223,7 +224,7 @@ export default function DataTable({ config, extra = [] }: any) {
         pagination={pagination}
         loading={listIsLoading}
         onChange={handelDataTableLoad}
-        scroll={{ x: true }}
+        scroll={{ x: 'max-content' }}
       />
     </>
   );

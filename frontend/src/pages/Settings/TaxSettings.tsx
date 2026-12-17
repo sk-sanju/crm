@@ -209,7 +209,7 @@ export default function TaxSettings() {
             placeholder={translate('search')}
             value={searchText}
             allowClear
-            style={{ width: 200 }}
+            style={{ width: '100%', maxWidth: 220 }}
             onChange={(e) => {
               const next = e.target.value;
               setSearchText(next);

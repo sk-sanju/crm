@@ -318,7 +318,7 @@ export default function ReadItem({ config, selectedItem }: any) {
       <Divider dashed style={{ margin: '16px 0 20px' }} />
 
       <Descriptions
-        title={`${translate('Client')} : ${currentErp?.client?.name || 'N/A'}`}
+        title={`${translate('Client')} : ${currentErp?.client?.name || (currentErp?.isGuest ? 'Guest' : 'N/A')}`}
         column={{ xs: 1, sm: 2, md: 3 }}
         size="small"
       >

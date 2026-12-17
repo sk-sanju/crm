@@ -11,6 +11,7 @@ import {
   Segmented,
   Select,
   Space,
+  Switch,
   Tag,
   Typography,
   message,
@@ -19,12 +20,15 @@ import {
   BankOutlined,
   CreditCardOutlined,
   MobileOutlined,
+  PlusOutlined,
   SearchOutlined,
   SplitCellsOutlined,
   StarOutlined,
+  UserAddOutlined,
   WalletOutlined,
 } from '@ant-design/icons';
-import type { CartItem, MediaKind, PosLoyalty, PosTable, SalePaymentLine } from '../types';
+import type { CartItem, MediaKind, PosClientSummary, PosLoyalty, PosTable, SalePaymentLine } from '../types';
+import { posApi } from '../posApi';
 import type { CartTotals } from '../utils';
 import { formatMoney, modifierSummary } from '../utils';
 import AutoCompleteAsync from '@/components/AutoCompleteAsync';
@@ -43,6 +47,8 @@ interface CheckoutDrawerProps {
   tables: PosTable[];
   tableId?: string;
   onChangeTable: (tableId?: string) => void;
+  enableTips?: boolean;
+  requireCustomer?: boolean;
   tip: number;
   onChangeTip: (tip: number) => void;
   tipPercentages?: number[];
@@ -53,13 +59,23 @@ interface CheckoutDrawerProps {
   customerPhone: string;
   onChangeCustomerPhone: (value: string) => void;
   customerId?: string;
+  customerType?: 'retail' | 'wholesale';
   onSelectClient?: (clientId?: string) => void;
+  onQuickClientCreated?: (client: PosClientSummary) => void;
   notes: string;
   onChangeNotes: (value: string) => void;
   loyalty: PosLoyalty | null;
+  redeemReward?: boolean;
+  rewardDiscountPreview?: number;
+  onToggleRedeemReward?: (checked: boolean) => void;
   onLookupLoyalty: (query: string) => void;
   onClearLoyalty: () => void;
-  onConfirm: (payment: { method: string; payments: SalePaymentLine[]; cashTendered: number }) => void;
+  onConfirm: (payment: {
+    method: string;
+    payments: SalePaymentLine[];
+    cashTendered: number;
+    redeemReward?: boolean;
+  }) => void;
   processing?: boolean;
 }
 
@@ -82,6 +98,8 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
   tables,
   tableId,
   onChangeTable,
+  enableTips = true,
+  requireCustomer = false,
   tip,
   onChangeTip,
   tipPercentages = [10, 15, 20],
@@ -92,10 +110,15 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
   customerPhone,
   onChangeCustomerPhone,
   customerId,
+  customerType,
   onSelectClient,
+  onQuickClientCreated,
   notes,
   onChangeNotes,
   loyalty,
+  redeemReward = false,
+  rewardDiscountPreview = 0,
+  onToggleRedeemReward,
   onLookupLoyalty,
   onClearLoyalty,
   onConfirm,
@@ -103,32 +126,57 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
 }) => {
   const [method, setMethod] = useState('cash');
   const [cashTendered, setCashTendered] = useState<number>(0);
+  const [paymentRef, setPaymentRef] = useState('');
   const [splitEnabled, setSplitEnabled] = useState(false);
   const [splitLines, setSplitLines] = useState<SalePaymentLine[]>([
-    { method: 'cash', amount: 0 },
-    { method: 'card', amount: 0 },
+    { method: 'cash', amount: 0, ref: '' },
+    { method: 'card', amount: 0, ref: '' },
   ]);
   const [lookup, setLookup] = useState('');
+  const [quickAddOpen, setQuickAddOpen] = useState(false);
+  const [quickName, setQuickName] = useState('');
+  const [quickPhone, setQuickPhone] = useState('');
+  const [quickType, setQuickType] = useState<'retail' | 'wholesale'>('retail');
+  const [creatingClient, setCreatingClient] = useState(false);
 
   useEffect(() => {
     if (open) {
       setCashTendered(totals.total);
       setMethod('cash');
+      setPaymentRef('');
       setSplitEnabled(false);
       setSplitLines([
-        { method: 'cash', amount: 0 },
-        { method: 'card', amount: 0 },
+        { method: 'cash', amount: 0, ref: '' },
+        { method: 'card', amount: 0, ref: '' },
       ]);
+      setQuickAddOpen(false);
     }
   }, [open]);
 
+  // Keep default exact cash synced when total updates due to tip/discount changes before cashier edits tendered cash.
+  useEffect(() => {
+    if (open && method === 'cash' && !splitEnabled) {
+      setCashTendered((prev) => (prev === 0 || prev < totals.total ? totals.total : prev));
+    }
+  }, [open, method, splitEnabled, totals.total]);
+
   const change = useMemo(() => {
+    if (splitEnabled) {
+      const splitCashPaid = splitLines
+        .filter((line) => line.method === 'cash')
+        .reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
+      if (splitCashPaid <= 0) return 0;
+      return Math.max(0, Math.round((cashTendered - splitCashPaid + Number.EPSILON) * 100) / 100);
+    }
     if (method !== 'cash') return 0;
     return Math.max(0, Math.round((cashTendered - totals.total + Number.EPSILON) * 100) / 100);
-  }, [cashTendered, totals.total, method]);
+  }, [cashTendered, totals.total, method, splitEnabled, splitLines]);
 
   const splitTotal = splitLines.reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
   const splitRemaining = Math.round((totals.total - splitTotal + Number.EPSILON) * 100) / 100;
+  const splitCashPaid = splitLines
+    .filter((line) => line.method === 'cash')
+    .reduce((sum, line) => sum + (Number(line.amount) || 0), 0);
 
   const quickTenders = useMemo(() => {
     const total = totals.total;
@@ -137,22 +185,73 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
     return Array.from(new Set(candidates.map((v) => Math.round(v * 100) / 100)));
   }, [totals.total, currency]);
 
+  const hasCustomerInfo =
+    Boolean(customerId) ||
+    Boolean(customerPhone.trim()) ||
+    Boolean(customerName.trim() && customerName.trim().toLowerCase() !== 'guest');
+
   const canConfirm = useMemo(() => {
     if (cart.length === 0) return false;
-    if (splitEnabled) return splitTotal > 0;
+    if (requireCustomer && !hasCustomerInfo) return false;
+    if (splitEnabled) {
+      if (totals.total > 0 && splitTotal <= 0) return false;
+      if (splitCashPaid > 0 && cashTendered > 0 && cashTendered < splitCashPaid - 0.001) return false;
+      return true;
+    }
     if (method === 'cash') return cashTendered >= totals.total - 0.001;
     return true;
-  }, [cart.length, splitEnabled, splitTotal, method, cashTendered, totals.total]);
+  }, [cart.length, requireCustomer, hasCustomerInfo, splitEnabled, splitTotal, splitCashPaid, method, cashTendered, totals.total]);
 
   const handleConfirm = () => {
+    if (requireCustomer && !hasCustomerInfo) {
+      message.warning('Customer details are required for checkout.');
+      return;
+    }
     if (!canConfirm) {
       message.warning('Payment amount is not enough to settle the order.');
       return;
     }
     const payments: SalePaymentLine[] = splitEnabled
       ? splitLines.filter((line) => Number(line.amount) > 0).map((line) => ({ ...line, amount: Number(line.amount) }))
-      : [{ method: method as SalePaymentLine['method'], amount: totals.total }];
-    onConfirm({ method, payments, cashTendered });
+      : [{ method: method as SalePaymentLine['method'], amount: totals.total, ref: method === 'cash' ? '' : paymentRef.trim() }];
+    const effectiveCashTendered = splitEnabled
+      ? splitCashPaid > 0
+        ? Math.max(splitCashPaid, Number(cashTendered) || 0)
+        : 0
+      : method === 'cash'
+        ? Number(cashTendered) || 0
+        : 0;
+    onConfirm({
+      method,
+      payments,
+      cashTendered: effectiveCashTendered,
+      redeemReward: Boolean(redeemReward && loyalty && (loyalty.rewardsAvailable || 0) > 0),
+    });
+  };
+
+  const handleQuickCreateClient = async () => {
+    if (!quickName.trim()) {
+      message.warning('Enter customer name');
+      return;
+    }
+    setCreatingClient(true);
+    try {
+      const created = await posApi.createQuickClient({
+        name: quickName.trim(),
+        phone: quickPhone.trim() || undefined,
+        customerType: quickType,
+      });
+      onQuickClientCreated?.(created);
+      setQuickName('');
+      setQuickPhone('');
+      setQuickAddOpen(false);
+      message.success(`${quickType === 'wholesale' ? 'Wholesale' : 'Retail'} customer added`);
+    } catch (error: unknown) {
+      const err = error as { message?: string };
+      message.error(err?.message || 'Failed to add customer');
+    } finally {
+      setCreatingClient(false);
+    }
   };
 
   const updateSplit = (index: number, patch: Partial<SalePaymentLine>) => {
@@ -189,16 +288,72 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
 
         <Divider style={{ margin: '16px 0' }} />
 
-        <Title level={5}>Customer</Title>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+          <Space size={6}>
+            <Title level={5} style={{ margin: 0 }}>
+              Customer {requireCustomer ? <Text type="danger">*</Text> : null}
+            </Title>
+            {customerType && (
+              <Tag color={customerType === 'wholesale' ? 'purple' : 'blue'}>
+                {customerType === 'wholesale' ? 'Wholesale' : 'Retail'}
+              </Tag>
+            )}
+          </Space>
+          <Button
+            size="small"
+            icon={<UserAddOutlined />}
+            onClick={() => setQuickAddOpen((prev) => !prev)}
+          >
+            {quickAddOpen ? 'Close' : 'Quick Add'}
+          </Button>
+        </div>
+        {quickAddOpen && (
+          <div style={{ marginBottom: 10, padding: 10, background: '#f6ffed', border: '1px solid #b7eb8f', borderRadius: 8 }}>
+            <Space direction="vertical" style={{ width: '100%' }} size={6}>
+              <Input
+                size="small"
+                placeholder="New customer name *"
+                value={quickName}
+                onChange={(e) => setQuickName(e.target.value)}
+              />
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', width: '100%' }}>
+                <Input
+                  size="small"
+                  style={{ flex: '1 1 130px' }}
+                  placeholder="Phone number"
+                  value={quickPhone}
+                  onChange={(e) => setQuickPhone(e.target.value)}
+                />
+                <Select
+                  size="small"
+                  value={quickType}
+                  style={{ flex: '1 1 130px', minWidth: 120 }}
+                  onChange={(val) => setQuickType(val)}
+                  options={[
+                    { value: 'retail', label: 'Retail Customer' },
+                    { value: 'wholesale', label: 'Wholesale Customer' },
+                  ]}
+                />
+              </div>
+              <Button
+                size="small"
+                type="primary"
+                icon={<PlusOutlined />}
+                loading={creatingClient}
+                onClick={handleQuickCreateClient}
+                block
+              >
+                Save & Attach Customer
+              </Button>
+            </Space>
+          </div>
+        )}
         <div style={{ marginBottom: 8 }}>
           <AutoCompleteAsync
             entity="client"
             displayLabels={['name', 'phone']}
             searchFields="name,phone,email"
-            withRedirect
-            urlToRedirect="/customer"
-            redirectLabel="Add New Client"
-            placeholder="Select saved client"
+            placeholder="Search saved customer (name, phone, email)"
             value={customerId}
             onChange={(value: any) => onSelectClient?.(value)}
           />
@@ -229,6 +384,18 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
               {loyalty.phone} · {loyalty.stamps || 0}/{loyalty.rewardThreshold || 9} stamps
               {loyalty.rewardsAvailable ? <Tag color="gold" style={{ marginLeft: 6 }}>{loyalty.rewardsAvailable} reward</Tag> : null}
             </div>
+            {(loyalty.rewardsAvailable || 0) > 0 && (
+              <div style={{ marginTop: 8, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Text style={{ fontSize: 12 }}>
+                  Redeem 1 reward {rewardDiscountPreview > 0 ? `(-${formatMoney(rewardDiscountPreview, currency)})` : ''}
+                </Text>
+                <Switch
+                  size="small"
+                  checked={redeemReward}
+                  onChange={(checked) => onToggleRedeemReward?.(checked)}
+                />
+              </div>
+            )}
             {loyalty.favoriteItems && loyalty.favoriteItems.length > 0 && (
               <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
                 Favourites: {loyalty.favoriteItems.slice(0, 4).join(', ')}
@@ -276,8 +443,8 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
           <Line label="Subtotal" value={formatMoney(totals.subTotal, currency)} />
           {totals.serviceCharge > 0 && <Line label="Service charge" value={formatMoney(totals.serviceCharge, currency)} />}
           {totals.tax > 0 && <Line label="Tax" value={formatMoney(totals.tax, currency)} />}
-          <Line label="Discount" value={`-${formatMoney(totals.discount, currency)}`} />
-          <Line label="Tip" value={formatMoney(totals.tip, currency)} />
+          {totals.discount > 0 && <Line label="Discount" value={`-${formatMoney(totals.discount, currency)}`} />}
+          {enableTips && totals.tip > 0 && <Line label="Tip" value={formatMoney(totals.tip, currency)} />}
           <Divider style={{ margin: '8px 0' }} />
           <div style={{ display: 'flex', justifyContent: 'space-between' }}>
             <Text strong style={{ fontSize: 16 }}>
@@ -289,33 +456,35 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
           </div>
         </div>
 
-        <div style={{ marginTop: 16 }}>
-          <Text strong>Tip</Text>
-          <Space wrap style={{ marginTop: 6 }}>
-            <Button size="large" onClick={() => onChangeTip(0)} type={tip === 0 ? 'primary' : 'default'}>
-              No tip
-            </Button>
-            {tipPercentages.map((percent) => {
-              const amount = Math.round(((totals.subTotal * percent) / 100) * 100) / 100;
-              return (
-                <Button key={percent} size="large" onClick={() => onChangeTip(amount)} type={Math.abs(tip - amount) < 0.01 ? 'primary' : 'default'}>
-                  {percent}% · {formatMoney(amount, currency)}
-                </Button>
-              );
-            })}
-            <InputNumber
-              min={0}
-              size="large"
-              value={tip}
-              onChange={(value) => onChangeTip(Number(value) || 0)}
-              addonAfter={currency}
-              style={{ width: 150 }}
-            />
-          </Space>
-        </div>
+        {enableTips && (
+          <div style={{ marginTop: 16 }}>
+            <Text strong>Tip</Text>
+            <Space wrap style={{ marginTop: 6 }}>
+              <Button size="large" onClick={() => onChangeTip(0)} type={tip === 0 ? 'primary' : 'default'}>
+                No tip
+              </Button>
+              {tipPercentages.map((percent) => {
+                const amount = Math.round(((totals.subTotal * percent) / 100) * 100) / 100;
+                return (
+                  <Button key={percent} size="large" onClick={() => onChangeTip(amount)} type={Math.abs(tip - amount) < 0.01 ? 'primary' : 'default'}>
+                    {percent}% · {formatMoney(amount, currency)}
+                  </Button>
+                );
+              })}
+              <InputNumber
+                min={0}
+                size="large"
+                value={tip}
+                onChange={(value) => onChangeTip(Number(value) || 0)}
+                addonAfter={currency}
+                style={{ width: 150 }}
+              />
+            </Space>
+          </div>
+        )}
 
         <div style={{ marginTop: 12 }}>
-          <Text strong>Discount</Text>
+          <Text strong>Manual Discount</Text>
           <InputNumber
             min={0}
             max={totals.subTotal}
@@ -333,7 +502,20 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
             size="large"
             icon={<SplitCellsOutlined />}
             type={splitEnabled ? 'primary' : 'default'}
-            onClick={() => setSplitEnabled((value) => !value)}
+            onClick={() => {
+              setSplitEnabled((prev) => {
+                const next = !prev;
+                if (next && splitLines.every((l) => !l.amount)) {
+                  const half = Math.round((totals.total / 2) * 100) / 100;
+                  setSplitLines([
+                    { method: 'cash', amount: half, ref: '' },
+                    { method: 'mobile', amount: Math.max(0, Math.round((totals.total - half) * 100) / 100), ref: '' },
+                  ]);
+                  setCashTendered(half);
+                }
+                return next;
+              });
+            }}
           >
             Split
           </Button>
@@ -349,7 +531,12 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
                     size="large"
                     icon={entry.icon}
                     type={method === entry.value ? 'primary' : 'default'}
-                    onClick={() => setMethod(entry.value)}
+                    onClick={() => {
+                      setMethod(entry.value);
+                      if (entry.value === 'cash' && cashTendered < totals.total) {
+                        setCashTendered(totals.total);
+                      }
+                    }}
                   >
                     {entry.label}
                   </Button>
@@ -357,7 +544,7 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
               ))}
             </Row>
 
-            {method === 'cash' && (
+            {method === 'cash' ? (
               <div style={{ marginTop: 12 }}>
                 <Text strong>Cash received</Text>
                 <InputNumber
@@ -373,7 +560,7 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
                       {formatMoney(amount, currency)}
                     </Button>
                   ))}
-                  <Button size="large" onClick={() => setCashTendered(totals.subTotal)}>
+                  <Button size="large" onClick={() => setCashTendered(totals.total)}>
                     Exact
                   </Button>
                 </Space>
@@ -384,29 +571,67 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
                   </Text>
                 </div>
               </div>
+            ) : (
+              <div style={{ marginTop: 12 }}>
+                <Text strong>Transaction / Reference ID (optional)</Text>
+                <Input
+                  style={{ marginTop: 6 }}
+                  placeholder={method === 'mobile' ? 'UPI / UTR Reference' : 'Card Auth / Ref No.'}
+                  value={paymentRef}
+                  onChange={(event) => setPaymentRef(event.target.value)}
+                />
+              </div>
             )}
           </>
         ) : (
           <div style={{ marginTop: 8 }}>
             {splitLines.map((line, index) => (
-              <Space.Compact key={index} style={{ width: '100%', marginBottom: 8 }}>
+              <div key={index} style={{ display: 'flex', gap: 6, marginBottom: 8, flexWrap: 'wrap' }}>
                 <Select
                   value={line.method}
-                  style={{ width: 130 }}
+                  style={{ flex: '0 0 130px', minWidth: 120 }}
                   onChange={(value) => updateSplit(index, { method: value as SalePaymentLine['method'] })}
                   options={PAYMENT_METHODS.map((entry) => ({ value: entry.value, label: entry.label }))}
                 />
                 <InputNumber
                   min={0}
-                  style={{ flex: 1 }}
+                  style={{ flex: '1 1 120px', minWidth: 110 }}
                   value={line.amount}
                   onChange={(value) => updateSplit(index, { amount: Number(value) || 0 })}
                   addonAfter={currency}
                 />
-              </Space.Compact>
+                <Input
+                  style={{ flex: '1 1 100px', minWidth: 96 }}
+                  placeholder="Ref #"
+                  value={line.ref || ''}
+                  onChange={(event) => updateSplit(index, { ref: event.target.value })}
+                />
+              </div>
             ))}
+            {splitCashPaid > 0 && (
+              <div style={{ marginBottom: 8 }}>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Cash handed ({formatMoney(splitCashPaid, currency)} due in cash)
+                </Text>
+                <InputNumber
+                  min={0}
+                  style={{ width: '100%', marginTop: 4 }}
+                  value={cashTendered}
+                  onChange={(value) => setCashTendered(Number(value) || 0)}
+                  addonAfter={currency}
+                />
+                {change > 0 && (
+                  <div style={{ marginTop: 4, display: 'flex', justifyContent: 'space-between' }}>
+                    <Text>Change due</Text>
+                    <Text strong style={{ color: '#52c41a' }}>
+                      {formatMoney(change, currency)}
+                    </Text>
+                  </div>
+                )}
+              </div>
+            )}
             <Space>
-              <Button size="large" onClick={() => setSplitLines((prev) => [...prev, { method: 'cash', amount: 0 }])}>
+              <Button size="large" onClick={() => setSplitLines((prev) => [...prev, { method: 'cash', amount: 0, ref: '' }])}>
                 + Add payer
               </Button>
               <Button size="large" onClick={() => setSplitLines((prev) => prev.slice(0, Math.max(1, prev.length - 1)))}>

@@ -20,6 +20,8 @@ export interface PosProduct {
   price: number;
   sku?: string;
   image?: string;
+  taxRate?: number;
+  productTaxRate?: number;
   station?: 'kitchen' | 'barista' | 'counter';
   prepTime?: number;
   trackStock?: boolean;
@@ -48,6 +50,9 @@ export interface PosConfig {
   requireCustomer?: boolean;
   printReceipt?: boolean;
   cashDrawerCode?: string;
+  useCrmDefaultTax?: boolean;
+  useProductTax?: boolean;
+  loyaltyRewardAmount?: number;
 }
 
 export interface PosEntity {
@@ -65,7 +70,16 @@ export interface PosTable {
   seats?: number;
   section?: string;
   status: 'available' | 'occupied' | 'reserved' | 'cleaning';
-  currentOrder?: string | { _id: string; orderNumber?: number; total?: number };
+  currentOrder?:
+    | string
+    | {
+        _id: string;
+        orderNumber?: number;
+        status?: PosOrder['status'];
+        kitchenStatus?: PosOrder['kitchenStatus'];
+        paymentStatus?: PosOrder['paymentStatus'];
+        total?: number;
+      };
   shape?: 'square' | 'round' | 'rectangle';
   x?: number;
   y?: number;
@@ -107,6 +121,8 @@ export interface PosOrderItem {
   quantity: number;
   basePrice?: number;
   price: number;
+  taxRate?: number;
+  taxAmount?: number;
   total: number;
   modifiers?: PosOrderItemModifier[];
   note?: string;
@@ -124,6 +140,7 @@ export interface PosOrder {
   subTotal?: number;
   taxRate?: number;
   taxTotal?: number;
+  serviceChargeRate?: number;
   serviceCharge?: number;
   discount?: number;
   tip?: number;
@@ -135,6 +152,8 @@ export interface PosOrder {
   status: 'open' | 'held' | 'preparing' | 'ready' | 'served' | 'completed' | 'cancelled';
   kitchenStatus?: 'pending' | 'in_progress' | 'ready' | 'served';
   invoice?: string | { _id: string; number?: number };
+  loyaltyApplied?: boolean;
+  clientOrderKey?: string;
   notes?: string;
   created?: string;
 }
@@ -166,11 +185,27 @@ export interface CartItem {
   unitPrice: number;
 }
 
+export interface PosCrmDefaults {
+  taxRate: number;
+  taxName: string;
+  currency: string;
+  effectiveTaxRate: number;
+}
+
+export interface PosClientSummary {
+  _id: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+  customerType?: 'retail' | 'wholesale';
+}
+
 export interface PosMenuResponse {
   pos: PosEntity;
   menu: PosCategory[];
   tables: PosTable[];
   openShift: PosShift | null;
+  crmDefaults?: PosCrmDefaults;
 }
 
 export type MediaKind = 'desktop' | 'tablet' | 'mobile';
@@ -188,6 +223,10 @@ export interface SalePayload {
   customer?: string;
   customerName?: string;
   customerPhone?: string;
+  customerType?: 'retail' | 'wholesale';
+  redeemReward?: boolean;
+  reserveTable?: boolean;
+  clientOrderKey?: string;
   items?: Array<{
     productId: string;
     quantity: number;
@@ -199,6 +238,7 @@ export interface SalePayload {
   cashTendered?: number;
   tip?: number;
   discount?: number;
+  taxRate?: number;
   serviceChargeRate?: number;
   notes?: string;
 }
@@ -208,6 +248,8 @@ export interface PosAnalytics {
   totalSales: number;
   totalTips: number;
   totalDiscounts: number;
+  totalTax?: number;
+  totalServiceCharge?: number;
   averageTicket: number;
   byPayment: Record<string, number>;
   byOrderType: Record<string, number>;

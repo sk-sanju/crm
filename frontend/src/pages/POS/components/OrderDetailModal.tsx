@@ -1,7 +1,9 @@
 import React from 'react';
-import { Button, Divider, Modal, Space, Tag, Table, Tooltip, Typography } from 'antd';
+import { useNavigate } from 'react-router-dom';
+import { Button, Divider, Modal, Popconfirm, Space, Tag, Table, Tooltip, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
-import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DeleteOutlined, FilePdfOutlined, FileTextOutlined, ReloadOutlined } from '@ant-design/icons';
+import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
 import type { PosOrder } from '../types';
 import { formatMoney, formatPosDateTime, orderTypeLabel } from '../utils';
 
@@ -22,10 +24,15 @@ const getColumns = (currency: string): ColumnType<any>[] => [
     dataIndex: 'itemName',
     key: 'itemName',
     render: (text: string, record: any) => (
-      <Space>
-        <Text strong>{text}</Text>
-        {record.note ? <Tag style={{ fontSize: 10 }}>{record.note}</Tag> : null}
-      </Space>
+      <div>
+        <Space wrap size={4}>
+          <Text strong>{text}</Text>
+          {record.note ? <Tag style={{ fontSize: 10 }}>{record.note}</Tag> : null}
+        </Space>
+        {record.modifiersText ? (
+          <div style={{ fontSize: 11, color: '#8c8c8c' }}>{record.modifiersText}</div>
+        ) : null}
+      </div>
     ),
   },
   {
@@ -65,18 +72,26 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
   onEdit,
   onCancel,
 }) => {
+  const navigate = useNavigate();
   const canEdit = Boolean(order) && order?.status !== 'cancelled';
+  const invoiceId =
+    typeof order?.invoice === 'string' ? order.invoice : order?.invoice?._id;
   const items = (order?.items || []).map((item, index) => ({
     key: item._id || `item-${index}`,
     itemName: item.itemName,
     quantity: item.quantity,
-    price: Number(item.basePrice ?? item.price),
+    price: Number(item.price ?? item.basePrice),
     total: Number(item.total),
     note: item.note,
+    modifiersText: (item.modifiers || [])
+      .map((m) => `${m.group || ''}: ${m.option || ''}`.trim())
+      .filter(Boolean)
+      .join(' · '),
     prepStatus: item.prepStatus || 'pending',
   }));
 
   const subTotal = Number(order?.subTotal) || 0;
+  const serviceCharge = Number(order?.serviceCharge) || 0;
   const taxTotal = Number(order?.taxTotal) || 0;
   const discount = Number(order?.discount) || 0;
   const tip = Number(order?.tip) || 0;
@@ -132,7 +147,8 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           columns={getColumns(currency)}
           rowKey="key"
           size="middle"
-          scroll={{ x: 700 }}
+          pagination={false}
+          scroll={{ x: 'max-content' }}
           locale={{ emptyText: 'No items' }}
         />
 
@@ -141,6 +157,12 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           <Text>Subtotal:</Text>
           <Text strong style={{ marginLeft: 8 }}>{formatMoney(subTotal, currency)}</Text>
         </div>
+        {serviceCharge > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, fontSize: 13 }}>
+            <Text>Service charge:</Text>
+            <Text strong style={{ marginLeft: 8 }}>{formatMoney(serviceCharge, currency)}</Text>
+          </div>
+        )}
         {taxTotal > 0 && (
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, fontSize: 13 }}>
             <Text>Tax:</Text>
@@ -165,26 +187,62 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             {formatMoney(grandTotal, currency)}
           </Text>
         </div>
+        {(order?.payments || []).length > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 6, marginTop: 6, fontSize: 12, color: '#8c8c8c' }}>
+            <span>
+              Payments:{' '}
+              {(order?.payments || [])
+                .map((p) => `${p.method === 'mobile' ? 'UPI / Mobile' : p.method} ${formatMoney(Number(p.amount) || 0, currency)}`)
+                .join(' · ')}
+            </span>
+          </div>
+        )}
       </div>
 
-      <div style={{ padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', gap: 10, background: '#fafafa', borderTop: '1px solid #f0f0f0' }}>
+      <div style={{ padding: '16px 24px', display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 10, background: '#fafafa', borderTop: '1px solid #f0f0f0' }}>
         <Button onClick={onClose}>Close</Button>
+        {invoiceId && (
+          <>
+            <Button
+              icon={<FileTextOutlined />}
+              onClick={() => {
+                onClose();
+                navigate(`/invoice/read/${invoiceId}`);
+              }}
+            >
+              View Invoice
+            </Button>
+            <Button
+              icon={<FilePdfOutlined />}
+              onClick={() => window.open(`${DOWNLOAD_BASE_URL}invoice/invoice-${invoiceId}.pdf`, '_blank')}
+            >
+              Invoice PDF
+            </Button>
+          </>
+        )}
         <Button
           icon={<ReloadOutlined />}
           onClick={() => canEdit && onEdit(order!)}
           disabled={!canEdit}
           style={{ background: '#1d2f57', color: '#fff', borderColor: '#2b3f6b' }}
         >
-          Edit order
+          {order?.status === 'completed' ? 'Reorder' : 'Edit order'}
         </Button>
-        <Tooltip title="Cancel order">
-          <Button
-            danger
-            icon={<DeleteOutlined />}
-            onClick={() => canEdit && onCancel(order!)}
-            disabled={!canEdit}
-          />
-        </Tooltip>
+        <Popconfirm
+          title={order?.status === 'completed' ? 'Void this settled order & restore stock?' : 'Cancel this order?'}
+          onConfirm={() => canEdit && onCancel(order!)}
+          okText="Yes"
+          cancelText="No"
+          disabled={!canEdit}
+        >
+          <Tooltip title={order?.status === 'completed' ? 'Void sale' : 'Cancel order'}>
+            <Button
+              danger
+              icon={<DeleteOutlined />}
+              disabled={!canEdit}
+            />
+          </Tooltip>
+        </Popconfirm>
       </div>
     </Modal>
   );

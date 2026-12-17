@@ -1,4 +1,4 @@
-import type { CartItem, CartModifier } from './types';
+import type { CartItem, CartModifier, PosProduct } from './types';
 
 export interface PosMoneySettings {
   default_currency_code?: string;
@@ -78,6 +78,39 @@ export function sameModifiers(a: CartModifier[], b: CartModifier[]): boolean {
   return modifierKey(a) === modifierKey(b);
 }
 
+export function isOutOfStock(
+  product: Pick<PosProduct, 'trackStock' | 'allowBackorder' | 'availableQuantity'>
+): boolean {
+  return Boolean(product.trackStock) && !product.allowBackorder && Number(product.availableQuantity) <= 0;
+}
+
+export function maxOrderableQuantity(
+  product: Pick<PosProduct, 'trackStock' | 'allowBackorder' | 'availableQuantity'>
+): number {
+  if (!product.trackStock || product.allowBackorder) return Number.POSITIVE_INFINITY;
+  return Math.max(0, Number(product.availableQuantity) || 0);
+}
+
+export function cartQuantityForProduct(
+  cart: CartItem[],
+  productId: string,
+  excludeKey?: string
+): number {
+  return cart.reduce((sum, item) => {
+    if (excludeKey && item.key === excludeKey) return sum;
+    return item.product._id === productId ? sum + item.quantity : sum;
+  }, 0);
+}
+
+export function buildCartItemKey(
+  productId: string,
+  modifiers: CartModifier[],
+  note?: string
+): string {
+  const normalizedNote = (note || '').trim().toLowerCase();
+  return `${productId}::${modifierKey(modifiers)}::${normalizedNote}`;
+}
+
 export function cartSubtotal(cart: CartItem[]): number {
   return round2(cart.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0));
 }
@@ -97,15 +130,35 @@ export interface CartTotals {
 
 export function computeTotals(
   cart: CartItem[],
-  options: { taxRate?: number; serviceChargeRate?: number; discount?: number; tip?: number }
+  options: {
+    taxRate?: number;
+    serviceChargeRate?: number;
+    discount?: number;
+    tip?: number;
+    useProductTax?: boolean;
+  }
 ): CartTotals {
   const subTotal = cartSubtotal(cart);
-  const taxRate = Number(options.taxRate) || 0;
-  const serviceRate = Number(options.serviceChargeRate) || 0;
-  const tax = round2((subTotal * taxRate) / 100);
+  const fallbackTaxRate = Math.max(0, Number(options.taxRate) || 0);
+  const useProductTax = options.useProductTax !== false;
+  const hasMixedRates =
+    useProductTax &&
+    cart.some((item) => item.product.taxRate !== undefined && Number(item.product.taxRate) !== fallbackTaxRate);
+
+  const tax = hasMixedRates
+    ? round2(
+        cart.reduce((sum, item) => {
+          const lineTotal = round2(item.unitPrice * item.quantity);
+          const rate = item.product.taxRate !== undefined ? Number(item.product.taxRate) || 0 : fallbackTaxRate;
+          return sum + round2((lineTotal * rate) / 100);
+        }, 0)
+      )
+    : round2((subTotal * fallbackTaxRate) / 100);
+
+  const serviceRate = Math.max(0, Number(options.serviceChargeRate) || 0);
   const serviceCharge = round2((subTotal * serviceRate) / 100);
-  const discount = Math.min(Number(options.discount) || 0, subTotal);
-  const tip = Number(options.tip) || 0;
+  const discount = round2(Math.min(Math.max(0, Number(options.discount) || 0), subTotal));
+  const tip = round2(Math.max(0, Number(options.tip) || 0));
   const total = Math.max(0, round2(subTotal + tax + serviceCharge - discount + tip));
   return { subTotal, tax, serviceCharge, discount, tip, total };
 }

@@ -411,6 +411,170 @@ test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, set
   assert.equal(shiftClose.status, 200, shiftClose.text);
   assert.equal(shiftClose.body.result.status, 'closed');
 
+  // 6a-ext. Extended POS workflow checks: config merge, held update, served table lock, phantom change, idempotency, cancel stock restore, regex safety
+  const configPatch = await app.request('PATCH', `/api/pos/update/${posId}`, {
+    token,
+    body: { config: { serviceChargeRate: 5 } },
+  });
+  assert.equal(configPatch.status, 200, configPatch.text);
+  assert.equal(configPatch.body.result.config.serviceChargeRate, 5);
+  assert.equal(configPatch.body.result.config.taxRate, 8.5);
+
+  const shift2Res = await app.request('POST', `/api/pos/${posId}/shifts/open`, {
+    token,
+    body: { openingFloat: 50 },
+  });
+  assert.equal(shift2Res.status, 200, shift2Res.text);
+  const shift2Id = shift2Res.body.result._id;
+
+  const heldCreate = await app.request('POST', `/api/pos/${posId}/orders`, {
+    token,
+    body: { items: [{ productId: uncatProdRes.body.result._id, quantity: 1 }], orderType: 'dine_in', tableId },
+  });
+  assert.equal(heldCreate.status, 200, heldCreate.text);
+  const heldOrderId = heldCreate.body.result._id;
+  const heldOrderNum = heldCreate.body.result.orderNumber;
+
+  const heldUpdate = await app.request('POST', `/api/pos/${posId}/orders`, {
+    token,
+    body: {
+      orderId: heldOrderId,
+      items: [{ productId: uncatProdRes.body.result._id, quantity: 2 }],
+      orderType: 'dine_in',
+      tableId,
+    },
+  });
+  assert.equal(heldUpdate.status, 200, heldUpdate.text);
+  assert.equal(heldUpdate.body.result._id, heldOrderId);
+  assert.equal(heldUpdate.body.result.orderNumber, heldOrderNum);
+  assert.equal(heldUpdate.body.result.items[0].quantity, 2);
+
+  // Marking dine-in order 'served' must keep table occupied until payment completion
+  const servedRes = await app.request('PATCH', `/api/pos/${posId}/orders/${heldOrderId}/status`, {
+    token,
+    body: { status: 'served' },
+  });
+  assert.equal(servedRes.status, 200, servedRes.text);
+  const tablesMid = await app.request('GET', `/api/pos/${posId}/tables`, { token });
+  assert.equal(tablesMid.status, 200, tablesMid.text);
+  assert.equal(tablesMid.body.result.find((t) => t._id === tableId)?.status, 'occupied');
+
+  // Non-cash settlement must return change === 0 even if cashTendered was sent, and deduplicate by clientOrderKey
+  const beforeVoidProd = await app.request('GET', `/api/product/read/${uncatProdRes.body.result._id}`, { token });
+  const stockBeforeCard = beforeVoidProd.body.result.stockQuantity;
+
+  const cardSalePayload = {
+    orderId: heldOrderId,
+    paymentMethod: 'card',
+    cashTendered: 500,
+    clientOrderKey: 'offline-key-123',
+    discount: 0.5,
+  };
+  const cardSale = await app.request('POST', `/api/pos/${posId}/process-sale`, {
+    token,
+    body: cardSalePayload,
+  });
+  assert.equal(cardSale.status, 200, cardSale.text);
+  assert.equal(cardSale.body.result.change, 0);
+
+  const dupSale = await app.request('POST', `/api/pos/${posId}/process-sale`, {
+    token,
+    body: cardSalePayload,
+  });
+  assert.equal(dupSale.status, 200, dupSale.text);
+  assert.equal(dupSale.body.result.deduplicated, true);
+
+  // Voiding completed sale must restore deducted stock and cancel its invoice
+  const voidRes = await app.request('POST', `/api/pos/${posId}/orders/${heldOrderId}/cancel`, { token });
+  assert.equal(voidRes.status, 200, voidRes.text);
+  assert.equal(voidRes.body.result.status, 'cancelled');
+
+  const afterVoidProd = await app.request('GET', `/api/product/read/${uncatProdRes.body.result._id}`, { token });
+  assert.equal(afterVoidProd.body.result.stockQuantity, stockBeforeCard);
+
+  // Customer lookup must safely escape special regex characters like +91
+  const regexSafeLookup = await app.request('GET', `/api/pos/${posId}/customer-lookup?q=%2B91(555)`, { token });
+  assert.equal(regexSafeLookup.status, 200, regexSafeLookup.text);
+
+  // Paid order sent straight from checkout must enter Production (KDS) and preserve completed status when served
+  const directPaidRes = await app.request('POST', `/api/pos/${posId}/process-sale`, {
+    token,
+    body: {
+      items: [{ productId: menuProductId, quantity: 1 }],
+      orderType: 'takeaway',
+      paymentMethod: 'card',
+    },
+  });
+  assert.equal(directPaidRes.status, 200, directPaidRes.text);
+  const directOrderId = directPaidRes.body.result.order._id;
+  assert.equal(directPaidRes.body.result.order.status, 'completed');
+  assert.equal(directPaidRes.body.result.order.kitchenStatus, 'pending');
+
+  const kdsAfterPay = await app.request('GET', `/api/pos/${posId}/kds`, { token });
+  assert.equal(kdsAfterPay.status, 200, kdsAfterPay.text);
+  assert.ok(kdsAfterPay.body.result.some((entry) => entry._id === directOrderId));
+
+  const prodServedRes = await app.request('PATCH', `/api/pos/${posId}/orders/${directOrderId}/status`, {
+    token,
+    body: { kitchenStatus: 'served' },
+  });
+  assert.equal(prodServedRes.status, 200, prodServedRes.text);
+  assert.equal(prodServedRes.body.result.status, 'completed');
+  assert.equal(prodServedRes.body.result.kitchenStatus, 'served');
+
+  const kdsAfterServed = await app.request('GET', `/api/pos/${posId}/kds`, { token });
+  assert.equal(kdsAfterServed.status, 200, kdsAfterServed.text);
+  assert.equal(kdsAfterServed.body.result.some((entry) => entry._id === directOrderId), false);
+
+  // Draft hold with reserveTable: false must keep table available; paid dine-in occupies during Production and releases once served
+  const draftHoldRes = await app.request('POST', `/api/pos/${posId}/orders`, {
+    token,
+    body: {
+      items: [{ productId: menuProductId, quantity: 1 }],
+      orderType: 'dine_in',
+      tableId,
+      reserveTable: false,
+    },
+  });
+  assert.equal(draftHoldRes.status, 200, draftHoldRes.text);
+  const tablesAfterDraft = await app.request('GET', `/api/pos/${posId}/tables`, { token });
+  assert.equal(tablesAfterDraft.body.result.find((t) => t._id === tableId)?.status, 'available');
+
+  const dineInPaidRes = await app.request('POST', `/api/pos/${posId}/process-sale`, {
+    token,
+    body: {
+      items: [{ productId: menuProductId, quantity: 1 }],
+      orderType: 'dine_in',
+      tableId,
+      paymentMethod: 'card',
+    },
+  });
+  assert.equal(dineInPaidRes.status, 200, dineInPaidRes.text);
+  const dineInPaidId = dineInPaidRes.body.result.order._id;
+  const tablesDuringProd = await app.request('GET', `/api/pos/${posId}/tables`, { token });
+  assert.equal(tablesDuringProd.body.result.find((t) => t._id === tableId)?.status, 'occupied');
+
+  const serveDineInPaid = await app.request('PATCH', `/api/pos/${posId}/orders/${dineInPaidId}/status`, {
+    token,
+    body: { kitchenStatus: 'served' },
+  });
+  assert.equal(serveDineInPaid.status, 200, serveDineInPaid.text);
+  assert.equal(serveDineInPaid.body.result.status, 'completed');
+
+  const tablesAfterServe = await app.request('GET', `/api/pos/${posId}/tables`, { token });
+  assert.equal(tablesAfterServe.body.result.find((t) => t._id === tableId)?.status, 'available');
+
+  // Restore serviceChargeRate back to 0 and close second shift cleanly
+  await app.request('PATCH', `/api/pos/update/${posId}`, {
+    token,
+    body: { config: { serviceChargeRate: 0 } },
+  });
+  const shift2Close = await app.request('POST', `/api/pos/${posId}/shifts/${shift2Id}/close`, {
+    token,
+    body: { closingCash: 50 },
+  });
+  assert.equal(shift2Close.status, 200, shift2Close.text);
+
   // 6b. Retail Customer vs Wholesale Customer segmentation
   const wholesaleRes = await app.request('POST', '/api/client/create', {
     token,

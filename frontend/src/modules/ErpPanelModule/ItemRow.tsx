@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Form, Input, InputNumber, Row, Col, Button } from 'antd';
+import { Form, Input, InputNumber, Row, Col, Button, Grid } from 'antd';
 
 import { DeleteOutlined } from '@ant-design/icons';
 import { useMoney } from '@/settings';
@@ -26,6 +26,8 @@ export default function ItemRow({ field, remove, current = null, form }: any) {
   const [localPrice, setLocalPrice]: any = useState('');
 
   const money = useMoney();
+  const screens = Grid.useBreakpoint();
+  const isStacked = screens.md === false;
   const updateQt = (value: any) => {
     setQuantity(value);
   };
@@ -126,7 +128,21 @@ export default function ItemRow({ field, remove, current = null, form }: any) {
   };
 
   return (
-    <Row gutter={[12, 8]} align="top" style={{ marginBottom: 8 }}>
+    <Row
+      gutter={[12, 8]}
+      align="top"
+      style={
+        isStacked
+          ? {
+              marginBottom: 12,
+              padding: 12,
+              borderRadius: 8,
+              border: '1px solid #edf0f5',
+              background: '#fafbfd',
+            }
+          : { marginBottom: 8 }
+      }
+    >
       <Col xs={24} md={5}>
         <Form.Item
           name={[field.name, 'product']}
@@ -190,18 +206,20 @@ export default function ItemRow({ field, remove, current = null, form }: any) {
           />
         </Form.Item>
       </Col>
-      <Col xs={8} md={3}>
+      <Col xs={12} md={3}>
         <Form.Item
           name={[field.name, 'quantity']}
+          label={isStacked ? translate('Quantity') : undefined}
           style={{ marginBottom: 8 }}
           rules={[{ required: true }]}
         >
           <InputNumber style={{ width: '100%' }} min={0} placeholder="0" onChange={updateQt} />
         </Form.Item>
       </Col>
-      <Col xs={8} md={3}>
+      <Col xs={12} md={3}>
         <Form.Item
           name={[field.name, 'price']}
+          label={isStacked ? translate('Price') : undefined}
           style={{ marginBottom: 8 }}
           rules={[{ required: true }]}
         >
@@ -220,8 +238,12 @@ export default function ItemRow({ field, remove, current = null, form }: any) {
           />
         </Form.Item>
       </Col>
-      <Col xs={8} md={4}>
-        <Form.Item name={[field.name, 'total']} style={{ marginBottom: 8 }}>
+      <Col xs={20} md={4}>
+        <Form.Item
+          name={[field.name, 'total']}
+          label={isStacked ? translate('Total') : undefined}
+          style={{ marginBottom: 8 }}
+        >
           <InputNumber
             readOnly
             className="moneyInput"
@@ -237,13 +259,14 @@ export default function ItemRow({ field, remove, current = null, form }: any) {
         </Form.Item>
       </Col>
       <Col
-        xs={24}
+        xs={4}
         md={1}
         style={{
           display: 'flex',
-          alignItems: 'center',
+          alignItems: isStacked ? 'flex-end' : 'center',
           justifyContent: 'center',
-          height: 32,
+          height: isStacked ? 'auto' : 32,
+          paddingBottom: isStacked ? 12 : 0,
         }}
       >
         <Button

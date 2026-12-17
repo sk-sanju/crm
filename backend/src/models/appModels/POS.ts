@@ -31,6 +31,9 @@ const posSchema = new Schema({
     requireCustomer: { type: Boolean, default: false },
     printReceipt: { type: Boolean, default: true },
     cashDrawerCode: { type: String },
+    useCrmDefaultTax: { type: Boolean, default: true },
+    useProductTax: { type: Boolean, default: true },
+    loyaltyRewardAmount: { type: Number, default: 0 },
   },
   // Categories for POS menu
   categories: [
@@ -71,6 +74,9 @@ export interface IPOSConfig {
   requireCustomer?: boolean;
   printReceipt?: boolean;
   cashDrawerCode?: string;
+  useCrmDefaultTax?: boolean;
+  useProductTax?: boolean;
+  loyaltyRewardAmount?: number;
 }
 
 export interface IPOS {

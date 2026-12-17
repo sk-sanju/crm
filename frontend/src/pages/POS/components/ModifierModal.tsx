@@ -9,6 +9,7 @@ interface ModifierModalProps {
   product: PosProduct | null;
   currency: string;
   open: boolean;
+  maxQuantity?: number;
   initial?: { quantity?: number; modifiers?: CartModifier[]; note?: string } | null;
   onCancel: () => void;
   onConfirm: (payload: { product: PosProduct; quantity: number; modifiers: CartModifier[]; note: string }) => void;
@@ -40,19 +41,31 @@ function selectionsFromModifiers(groups: ModifierGroup[], modifiers?: CartModifi
   return selections;
 }
 
-const ModifierModal: React.FC<ModifierModalProps> = ({ product, currency, open, initial, onCancel, onConfirm }) => {
+const ModifierModal: React.FC<ModifierModalProps> = ({
+  product,
+  currency,
+  open,
+  maxQuantity,
+  initial,
+  onCancel,
+  onConfirm,
+}) => {
   const groups = product?.modifierGroups || [];
   const [selections, setSelections] = useState<Record<string, string[]>>({});
   const [quantity, setQuantity] = useState(1);
   const [note, setNote] = useState('');
 
+  const stockCap =
+    typeof maxQuantity === 'number' && Number.isFinite(maxQuantity) ? Math.max(1, maxQuantity) : undefined;
+
   useEffect(() => {
     if (open && product) {
       setSelections(selectionsFromModifiers(groups, initial?.modifiers));
-      setQuantity(initial?.quantity && initial.quantity > 0 ? initial.quantity : 1);
+      const desired = initial?.quantity && initial.quantity > 0 ? initial.quantity : 1;
+      setQuantity(stockCap !== undefined ? Math.min(desired, stockCap) : desired);
       setNote(initial?.note || '');
     }
-  }, [open, product?._id]);
+  }, [open, product?._id, initial, stockCap]);
 
   const unitPrice = useMemo(() => {
     if (!product) return 0;
@@ -82,9 +95,12 @@ const ModifierModal: React.FC<ModifierModalProps> = ({ product, currency, open, 
     });
   };
 
-  const missingRequired = groups.filter(
-    (group) => group.required && (selections[group.name] || []).length === 0
-  );
+  const missingRequired = groups.filter((group) => {
+    const selectedCount = (selections[group.name] || []).length;
+    if (group.required && selectedCount === 0) return true;
+    const minRequired = Number(group.min) || 0;
+    return minRequired > 0 && selectedCount < minRequired;
+  });
 
   const handleConfirm = () => {
     if (!product) return;
@@ -113,15 +129,28 @@ const ModifierModal: React.FC<ModifierModalProps> = ({ product, currency, open, 
         <Space style={{ width: '100%', justifyContent: 'space-between' }}>
           <Space>
             <Text type="secondary">Qty</Text>
-            <InputNumber min={1} value={quantity} onChange={(value) => setQuantity(Number(value) || 1)} />
+            <InputNumber
+              min={1}
+              max={stockCap}
+              value={quantity}
+              onChange={(value) => {
+                const n = Math.max(1, Number(value) || 1);
+                setQuantity(stockCap !== undefined ? Math.min(n, stockCap) : n);
+              }}
+            />
+            {stockCap !== undefined && (
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                (Max {stockCap})
+              </Text>
+            )}
           </Space>
           <Button
             type="primary"
             size="large"
-            disabled={missingRequired.length > 0}
+            disabled={missingRequired.length > 0 || (typeof maxQuantity === 'number' && maxQuantity <= 0)}
             onClick={handleConfirm}
           >
-            Add {formatMoney(unitPrice * quantity, currency)}
+            {initial ? 'Update' : 'Add'} {formatMoney(unitPrice * quantity, currency)}
           </Button>
         </Space>
       }

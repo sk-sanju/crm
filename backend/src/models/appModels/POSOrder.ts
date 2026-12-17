@@ -31,6 +31,8 @@ const orderItemSchema = new Schema({
   quantity: { type: Number, required: true, default: 1 },
   basePrice: { type: Number, required: true, default: 0 },
   price: { type: Number, required: true, default: 0 },
+  taxRate: { type: Number, default: 0 },
+  taxAmount: { type: Number, default: 0 },
   total: { type: Number, required: true, default: 0 },
   modifiers: { type: [orderItemModifierSchema], default: [] },
   note: { type: String, default: '' },
@@ -153,6 +155,11 @@ const posOrderSchema = new Schema({
     default: false,
   },
 
+  clientOrderKey: {
+    type: String,
+    index: true,
+  },
+
   notes: { type: String, default: '' },
 
   createdBy: { type: Schema.ObjectId, ref: 'Admin', required: true },
@@ -182,6 +189,8 @@ export interface IPOSOrderItem {
   quantity: number;
   basePrice: number;
   price: number;
+  taxRate?: number;
+  taxAmount?: number;
   total: number;
   modifiers?: IPOSOrderItemModifier[];
   note?: string;
@@ -216,6 +225,7 @@ export interface IPOSOrder {
   invoice?: string | { _id: string; number?: number };
   shift?: string | { _id: string };
   loyaltyApplied?: boolean;
+  clientOrderKey?: string;
   notes?: string;
   createdBy?: string | { _id: string };
   created?: Date;

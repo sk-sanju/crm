@@ -2,7 +2,7 @@ import React from 'react';
 import { Badge, Card, Tag, Typography } from 'antd';
 import { PlusOutlined } from '@ant-design/icons';
 import type { PosProduct } from '../types';
-import { formatMoney } from '../utils';
+import { formatMoney, isOutOfStock } from '../utils';
 
 const { Text } = Typography;
 
@@ -11,25 +11,28 @@ interface ProductCardProps {
   categoryIcon?: string;
   currency: string;
   compact?: boolean;
+  cartQty?: number;
   onAdd: (product: PosProduct) => void;
 }
 
 function productEmoji(product: PosProduct, categoryIcon?: string): string {
-  if (categoryIcon) return categoryIcon;
+  if (categoryIcon && categoryIcon !== '📦') return categoryIcon;
   const text = `${product.name} ${product.description || ''}`.toLowerCase();
   if (/pizza|margherita|pepperoni/.test(text)) return '🍕';
   if (/coffee|latte|espresso|cappuccino|mocha|americano/.test(text)) return '☕';
   if (/tea|chai/.test(text)) return '🍵';
   if (/croissant|muffin|pastry|roll|cake|tiramisu/.test(text)) return '🥐';
   if (/cola|sprite|water|drink/.test(text)) return '🥤';
-  return '🍽️';
+  return '🛍️';
 }
 
-const ProductCard: React.FC<ProductCardProps> = ({ product, categoryIcon, currency, compact, onAdd }) => {
-  const outOfStock = Boolean(product.trackStock) && Number(product.availableQuantity) <= 0;
+const ProductCard: React.FC<ProductCardProps> = ({ product, categoryIcon, currency, compact, cartQty = 0, onAdd }) => {
+  const outOfStock = isOutOfStock(product);
+  const backorderActive = Boolean(product.trackStock) && Boolean(product.allowBackorder) && Number(product.availableQuantity) <= 0;
   const lowStock =
     Boolean(product.trackStock) &&
     !outOfStock &&
+    !backorderActive &&
     Number(product.availableQuantity) <= Number(product.minStock || 0) &&
     Number(product.availableQuantity) > 0;
   const hasModifiers = Boolean(product.modifierGroups && product.modifierGroups.length > 0);
@@ -100,6 +103,17 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, categoryIcon, curren
           <Tag color="orange" style={{ position: 'absolute', top: 8, left: 8, zIndex: 2 }}>
             {product.availableQuantity} left
           </Tag>
+        )}
+        {backorderActive && (
+          <Tag color="purple" style={{ position: 'absolute', top: 8, left: 8, zIndex: 2 }}>
+            Backorder
+          </Tag>
+        )}
+        {cartQty > 0 && (
+          <Badge
+            count={cartQty}
+            style={{ position: 'absolute', top: 8, right: 8, zIndex: 2, backgroundColor: '#165DFF' }}
+          />
         )}
       </div>
 

@@ -1,9 +1,8 @@
 import React from 'react';
-import { Badge, Button, List, Tag, Typography, Tooltip, notification } from 'antd';
-import { ClockCircleOutlined, EditOutlined, PlayCircleOutlined } from '@ant-design/icons';
+import { Button, List, Popconfirm, Tag, Typography, Tooltip } from 'antd';
+import { ClockCircleOutlined, DeleteOutlined, EyeOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import type { PosOrder } from '../types';
 import { formatMoney, orderTypeLabel } from '../utils';
-import { posApi } from '../posApi';
 
 const { Text } = Typography;
 
@@ -13,7 +12,7 @@ interface OrderHistoryPanelProps {
   currency: string;
   onResume: (order: PosOrder) => void;
   onView: (order: PosOrder) => void;
-  onCancel: (order: PosOrder) => void;
+  onCancel: (order: PosOrder) => Promise<void> | void;
 }
 
 const statusTag = (status: string) => {
@@ -46,15 +45,6 @@ const OrderHistoryPanel: React.FC<OrderHistoryPanelProps> = ({
 }) => {
   const allOrders = [...heldOrders, ...orders];
 
-  const handleCancel = async (order: PosOrder) => {
-    try {
-      await onCancel(order);
-      notification.success({ message: 'Order cancelled' });
-    } catch {
-      notification.error({ message: 'Failed to cancel order' });
-    }
-  };
-
   if (allOrders.length === 0) {
     return (
       <div style={{ padding: 40, display: 'flex', flexDirection: 'column', alignItems: 'center', color: '#8c8c8c' }}>
@@ -69,18 +59,42 @@ const OrderHistoryPanel: React.FC<OrderHistoryPanelProps> = ({
       dataSource={allOrders}
       itemLayout="horizontal"
       size="small"
-      renderItem={(order) => (
-        <List.Item key={order._id} style={{ padding: '8px 0' }} actions={[
-          <Tooltip key="resume" title="Resume">
-            <Button key="resume" type="text" size="small" icon={<PlayCircleOutlined />} onClick={() => onResume(order)} />
-          </Tooltip>,
+      renderItem={(order) => {
+        const isResumable =
+          order.status === 'held' ||
+          order.status === 'open' ||
+          order.status === 'preparing' ||
+          order.status === 'ready' ||
+          order.status === 'served';
+        const isCancelled = order.status === 'cancelled';
+
+        const actions = [
+          ...(isResumable
+            ? [
+                <Tooltip key="resume" title="Resume order">
+                  <Button type="text" size="small" icon={<PlayCircleOutlined />} onClick={() => onResume(order)} />
+                </Tooltip>,
+              ]
+            : []),
           <Tooltip key="view" title="View details">
-            <Button key="view" type="text" size="small" icon={<EditOutlined />} onClick={() => onView(order)} />
+            <Button type="text" size="small" icon={<EyeOutlined />} onClick={() => onView(order)} />
           </Tooltip>,
-          <Tooltip key="cancel" title="Cancel">
-            <Button key="cancel" type="text" size="small" danger icon={<ClockCircleOutlined />} onClick={() => handleCancel(order)} />
-          </Tooltip>,
-        ]}>
+          <Popconfirm
+            key="cancel"
+            title={order.status === 'completed' ? 'Void this settled sale & restore stock?' : 'Cancel this order?'}
+            onConfirm={() => onCancel(order)}
+            okText="Yes"
+            cancelText="No"
+            disabled={isCancelled}
+          >
+            <Tooltip title={order.status === 'completed' ? 'Void sale' : 'Cancel order'}>
+              <Button type="text" size="small" danger disabled={isCancelled} icon={<DeleteOutlined />} />
+            </Tooltip>
+          </Popconfirm>,
+        ];
+
+        return (
+        <List.Item key={order._id} style={{ padding: '8px 0' }} actions={actions}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <Text strong style={{ fontSize: 13 }} ellipsis title={order._id}>
               Order #{order.orderNumber || order._id?.slice(-6)}
@@ -107,7 +121,8 @@ const OrderHistoryPanel: React.FC<OrderHistoryPanelProps> = ({
             </div>
           </div>
         </List.Item>
-      )}
+        );
+      }}
     />
   );
 };

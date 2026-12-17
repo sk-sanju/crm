@@ -78,7 +78,13 @@ export default function ErpItemsAndSummary({
       <Row gutter={[24, 16]} align="top" justify="space-between">
         <Col xs={24} md={8}>
           <Form.Item style={{ marginBottom: 0 }}>
-            <Button type="primary" htmlType="submit" icon={<PlusOutlined />} style={{ minWidth: 160 }}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              icon={<PlusOutlined />}
+              block={!isDesktopRow}
+              style={isDesktopRow ? { minWidth: 160 } : undefined}
+            >
               {translate('Save')}
             </Button>
           </Form.Item>
@@ -89,12 +95,12 @@ export default function ErpItemsAndSummary({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'minmax(160px, 1fr) minmax(150px, 190px)',
-                gap: 12,
+                gridTemplateColumns: screens.sm === false ? 'minmax(95px, 1fr) minmax(130px, 1fr)' : 'minmax(150px, 1fr) minmax(150px, 190px)',
+                gap: 10,
                 alignItems: 'center',
               }}
             >
-              <span style={{ textAlign: 'right', fontWeight: 600 }}>
+              <span style={{ textAlign: screens.sm === false ? 'left' : 'right', fontWeight: 600 }}>
                 {translate('Sub Total')} :
               </span>
               <MoneyInputFormItem readOnly value={subTotal} noMargin />
@@ -103,8 +109,8 @@ export default function ErpItemsAndSummary({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'minmax(160px, 1fr) minmax(150px, 190px)',
-                gap: 12,
+                gridTemplateColumns: screens.sm === false ? 'minmax(95px, 1fr) minmax(130px, 1fr)' : 'minmax(150px, 1fr) minmax(150px, 190px)',
+                gap: 10,
                 alignItems: 'center',
               }}
             >
@@ -135,12 +141,12 @@ export default function ErpItemsAndSummary({
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'minmax(160px, 1fr) minmax(150px, 190px)',
-                gap: 12,
+                gridTemplateColumns: screens.sm === false ? 'minmax(95px, 1fr) minmax(130px, 1fr)' : 'minmax(150px, 1fr) minmax(150px, 190px)',
+                gap: 10,
                 alignItems: 'center',
               }}
             >
-              <span style={{ textAlign: 'right', fontWeight: 700, fontSize: 15 }}>
+              <span style={{ textAlign: screens.sm === false ? 'left' : 'right', fontWeight: 700, fontSize: 15 }}>
                 {translate('Total')} :
               </span>
               <MoneyInputFormItem readOnly value={total} noMargin />

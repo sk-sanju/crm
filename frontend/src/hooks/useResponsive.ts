@@ -64,5 +64,10 @@ export default function useResponsive() {
       }
     };
   }, []);
-  return { screenSize: state, isMobile: !state.md };
+  return {
+    screenSize: state,
+    isMobile: !state.md,
+    isTablet: Boolean(state.md && !state.lg),
+    isCompactNav: !state.lg,
+  };
 }

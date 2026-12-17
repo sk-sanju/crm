@@ -52,15 +52,15 @@ export default function ReadItem({ config }: any) {
 
   const itemsList = listState.map((item: any) => {
     return (
-      <Row key={item.propsKey} gutter={12}>
-        <Col className="gutter-row" span={8}>
-          <p>{item.label}</p>
+      <Row key={item.propsKey} gutter={[8, 4]} style={{ marginBottom: 4 }}>
+        <Col className="gutter-row" xs={9} sm={8}>
+          <p style={{ margin: '4px 0', wordBreak: 'break-word' }}>{item.label}</p>
         </Col>
-        <Col className="gutter-row" span={2}>
-          <p> : </p>
+        <Col className="gutter-row" xs={1} sm={2} style={{ textAlign: 'center' }}>
+          <p style={{ margin: '4px 0' }}>:</p>
         </Col>
-        <Col className="gutter-row" span={14}>
-          <p>{item.value}</p>
+        <Col className="gutter-row" xs={14} sm={14}>
+          <p style={{ margin: '4px 0', wordBreak: 'break-word' }}>{item.value}</p>
         </Col>
       </Row>
     );

@@ -102,7 +102,8 @@ const PreviousOrdersDrawer: React.FC<PreviousOrdersDrawerProps> = ({
     const items = order.items || [];
     const itemPreview = items.slice(0, 3).map((i) => `${i.quantity}× ${i.itemName}`).join(', ');
     const moreCount = Math.max(0, items.length - 3);
-    const canAct = order.status !== 'cancelled' && order.status !== 'completed';
+    const canResume = order.status !== 'cancelled' && order.status !== 'completed';
+    const isCancelled = order.status === 'cancelled';
 
     return (
       <Card
@@ -181,23 +182,27 @@ const PreviousOrdersDrawer: React.FC<PreviousOrdersDrawerProps> = ({
               </Button>
               <Button
                 icon={<ReloadOutlined />}
-                disabled={!canAct}
+                disabled={isCancelled}
                 onClick={() => onEdit(order)}
               >
-                Edit
+                {canResume ? 'Resume' : 'Reorder'}
               </Button>
             </>
           )}
           <Popconfirm
-            title="Cancel this order?"
-            description="This will mark the order as cancelled."
+            title={order.status === 'completed' ? 'Void this settled order?' : 'Cancel this order?'}
+            description={
+              order.status === 'completed'
+                ? 'This will void the invoice and restore deducted stock.'
+                : 'This will mark the order as cancelled.'
+            }
             onConfirm={() => onCancel(order)}
-            okText="Yes, cancel"
+            okText="Yes"
             cancelText="No"
-            disabled={order.status === 'cancelled'}
+            disabled={isCancelled}
           >
-            <Button danger icon={<DeleteOutlined />} disabled={order.status === 'cancelled'}>
-              Cancel
+            <Button danger icon={<DeleteOutlined />} disabled={isCancelled}>
+              {order.status === 'completed' ? 'Void' : 'Cancel'}
             </Button>
           </Popconfirm>
         </div>
@@ -219,7 +224,7 @@ const PreviousOrdersDrawer: React.FC<PreviousOrdersDrawerProps> = ({
       open={open}
       onClose={onClose}
       width={620}
-      styles={{ body: { padding: '12px 16px 16px', background: '#fafafa' }, header: { borderBottom: '1px solid #f0f0f0' } }}
+      styles={{ body: { padding: '12px 16px 16px', background: '#fafafa' }, header: { borderBottom: '1px solid #f0f0f0' }, wrapper: { maxWidth: '100vw' } }}
     >
       <Tabs
         activeKey={activeKey ?? 'open'}
@@ -260,7 +265,7 @@ const PreviousOrdersDrawer: React.FC<PreviousOrdersDrawerProps> = ({
                       style={{ marginBottom: 14, borderRadius: 12, border: '1px solid #eef0f4', background: '#fff' }}
                       bodyStyle={{ padding: '14px 16px' }}
                     >
-                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 12 }}>
                         <div>
                           <div style={{ fontSize: 12, color: '#8c8c8c' }}>Orders</div>
                           <div style={{ fontSize: 22, fontWeight: 700, color: '#111' }}>{history.filter((o) => o.status !== 'cancelled').length}</div>

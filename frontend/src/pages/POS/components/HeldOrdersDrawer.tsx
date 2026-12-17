@@ -17,7 +17,7 @@ interface HeldOrdersDrawerProps {
 
 const HeldOrdersDrawer: React.FC<HeldOrdersDrawerProps> = ({ open, orders, currency, onClose, onResume, onCancel }) => {
   return (
-    <Drawer title="Held orders" placement="right" open={open} onClose={onClose} width={460}>
+    <Drawer title="Held orders" placement="right" open={open} onClose={onClose} width={460} styles={{ wrapper: { maxWidth: '100vw' } }}>
       {orders.length === 0 ? (
         <Empty description="No held orders" />
       ) : (

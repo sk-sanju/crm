@@ -51,14 +51,14 @@ import {
 const { Sider } = Layout;
 
 export default function Navigation() {
-  const { isMobile }: any = useResponsive();
+  const { isCompactNav } = useResponsive();
 
-  return isMobile ? <MobileSidebar /> : <Sidebar collapsible={false} />;
+  return isCompactNav ? <MobileSidebar /> : <Sidebar collapsible={false} />;
 }
 
 export { MobileSidebar };
 
-function Sidebar({ collapsible, isMobile = false }: any) {
+function Sidebar({ collapsible, isMobile = false, onNavigate }: any) {
   let location = useLocation();
 
   const { state: stateApp, appContextAction } = useAppContext();
@@ -300,6 +300,7 @@ function Sidebar({ collapsible, isMobile = false }: any) {
         selectedKeys={[currentPath]}
         openKeys={showLogoApp ? undefined : openKeys}
         onOpenChange={(keys) => setOpenKeys(keys)}
+        onClick={() => onNavigate?.()}
         style={{
           width: '100%',
           borderInlineEnd: 'none',
@@ -310,7 +311,8 @@ function Sidebar({ collapsible, isMobile = false }: any) {
 }
 
 function MobileSidebar() {
-  const [visible, setVisible]: any = useState(false);
+  const [visible, setVisible] = useState(false);
+  const location = useLocation();
   const showDrawer = () => {
     setVisible(true);
   };
@@ -318,11 +320,16 @@ function MobileSidebar() {
     setVisible(false);
   };
 
+  useEffect(() => {
+    setVisible(false);
+  }, [location.pathname]);
+
   return (
     <>
       <Button
         type="text"
         size="large"
+        aria-label="Open navigation menu"
         onClick={showDrawer}
         className="mobile-sidebar-btn"
       >
@@ -334,9 +341,9 @@ function MobileSidebar() {
         closable={false}
         onClose={onClose}
         open={visible}
-        styles={{ body: { padding: 0 } }}
+        styles={{ body: { padding: 0 }, wrapper: { maxWidth: '85vw' } }}
       >
-        <Sidebar collapsible={false} isMobile={true} />
+        <Sidebar collapsible={false} isMobile={true} onNavigate={onClose} />
       </Drawer>
     </>
   );

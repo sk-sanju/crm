@@ -1,4 +1,4 @@
-import { Button, Space, Tag, Typography } from 'antd';
+import { Button, Grid, Space, Typography } from 'antd';
 import { ArrowLeftOutlined } from '@ant-design/icons';
 
 const { Title } = Typography;
@@ -28,6 +28,9 @@ export default function PageHeader({
   style,
   children,
 }: PageHeaderProps) {
+  const screens = Grid.useBreakpoint();
+  const isNarrow = screens.sm === false;
+
   return (
     <div
       style={{
@@ -43,10 +46,10 @@ export default function PageHeader({
           alignItems: 'center',
           justifyContent: 'space-between',
           flexWrap: 'wrap',
-          gap: 16,
+          gap: 12,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, minWidth: 0 }}>
           {onBack && (
             <Button
               onClick={onBack}
@@ -55,12 +58,23 @@ export default function PageHeader({
               ghost={ghost}
             />
           )}
-          {title && <Title level={3} style={{ margin: 0 }}>
-            {title}
-          </Title>}
-          {tags && <div style={{ whiteSpace: 'nowrap' }}>{tags}</div>}
+          {title && (
+            <Title
+              level={isNarrow ? 4 : 3}
+              style={{ margin: 0, wordBreak: 'break-word' }}
+            >
+              {title}
+            </Title>
+          )}
+          {tags && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}>
+              {tags}
+            </div>
+          )}
         </div>
-        <Space wrap>{extra}</Space>
+        <Space wrap size={[8, 8]} style={isNarrow ? { width: '100%' } : undefined}>
+          {extra}
+        </Space>
       </div>
       {children && <div>{children}</div>}
     </div>

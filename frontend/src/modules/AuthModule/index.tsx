@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import useLanguage from '@/locale/useLanguage';
 
-import { Layout, Col, Divider, Typography } from 'antd';
+import { Layout, Col, Divider, Grid, Typography } from 'antd';
 
 import AuthLayout from '@/layout/AuthLayout';
 import SideContent from './SideContent';
@@ -19,6 +19,8 @@ const { Title } = Typography;
 
 const AuthModule = ({ authContent, AUTH_TITLE, isForRegistre = false }: any) => {
   const translate = useLanguage();
+  const screens = Grid.useBreakpoint();
+  const isCompact = screens.md === false;
   const customLogoUrl = resolveCustomCompanyLogoUrl(getCachedCompanyLogoRaw());
   const companyName = resolveCompanyDisplayName(getCachedCompanyName());
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
@@ -28,8 +30,13 @@ const AuthModule = ({ authContent, AUTH_TITLE, isForRegistre = false }: any) => 
     <AuthLayout sideContent={<SideContent />}>
       <Content
         style={{
-          padding: isForRegistre ? '40px 30px 30px' : '100px 30px 30px',
+          padding: isCompact
+            ? '28px 16px'
+            : isForRegistre
+              ? '40px 30px 30px'
+              : '100px 30px 30px',
           maxWidth: '440px',
+          width: '100%',
           margin: '0 auto',
         }}
       >

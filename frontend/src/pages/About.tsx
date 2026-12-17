@@ -15,9 +15,9 @@ const About = () => {
   const navigate = useNavigate();
 
   return (
-    <div style={{ maxWidth: 720, margin: '24px auto' }}>
+    <div style={{ maxWidth: 720, margin: '0 auto' }}>
       <Card style={{ borderRadius: 10, border: '1px solid #edf0f5' }}>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginBottom: 16 }}>
+        <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', marginBottom: 16 }}>
           <img
             src={logoIcon}
             alt="Xenotrix Technologies"
@@ -74,7 +74,7 @@ const About = () => {
           <Text type="secondary" style={{ fontSize: 12 }}>
             © {new Date().getFullYear()} Xenotrix Technologies. All rights reserved.
           </Text>
-          <Space>
+          <Space wrap>
             <Button
               type="primary"
               icon={<GlobalOutlined />}

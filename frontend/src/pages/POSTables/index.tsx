@@ -57,12 +57,17 @@ const POSTables: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [form] = Form.useForm<TableFormValues>();
 
+  const sortTables = (rows: PosTable[]) =>
+    [...rows].sort((a, b) =>
+      (a.number || a.name || '').localeCompare(b.number || b.name || '', undefined, { numeric: true })
+    );
+
   const fetchTables = useCallback(async () => {
     if (!id) return;
     setLoading(true);
     try {
       const data = await posApi.listTables(id);
-      setTables(data);
+      setTables(sortTables(data));
     } catch (error) {
       notification.error({ message: 'Failed to load tables', description: (error as Error).message });
     } finally {
@@ -100,11 +105,11 @@ const POSTables: React.FC = () => {
       setSaving(true);
       if (editing) {
         const updated = await posApi.updateTable(id, editing._id, values);
-        setTables((prev) => prev.map((entry) => (entry._id === updated._id ? updated : entry)));
+        setTables((prev) => sortTables(prev.map((entry) => (entry._id === updated._id ? updated : entry))));
         notification.success({ message: 'Table updated' });
       } else {
         const created = await posApi.createTable(id, values);
-        setTables((prev) => [...prev, created].sort((a, b) => (a.number || '').localeCompare(b.number || '')));
+        setTables((prev) => sortTables([...prev, created]));
         notification.success({ message: 'Table created' });
       }
       setModalOpen(false);
@@ -147,7 +152,7 @@ const POSTables: React.FC = () => {
   const seats = tables.reduce((sum, table) => sum + (table.seats || 0), 0);
 
   return (
-    <div style={{ padding: 24, minHeight: '100%', background: '#f5f7fb' }}>
+    <div style={{ padding: '16px 16px 24px', minHeight: '100%', background: '#f5f7fb' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/pos/${id}`)}>
@@ -197,7 +202,7 @@ const POSTables: React.FC = () => {
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 170px), 1fr))',
                 gap: 14,
                 marginTop: 10,
               }}
@@ -220,21 +225,41 @@ const POSTables: React.FC = () => {
                           <div style={{ fontSize: 12, color: '#8c8c8c' }}>
                             {table.seats || 2} seats · {table.shape || 'square'}
                           </div>
+                          {table.status === 'occupied' &&
+                            table.currentOrder &&
+                            typeof table.currentOrder === 'object' && (
+                              <Tag
+                                color={table.currentOrder.paymentStatus !== 'paid' ? 'red' : 'blue'}
+                                style={{ marginTop: 6, marginInlineEnd: 0 }}
+                              >
+                                #{table.currentOrder.orderNumber ?? '—'} ·{' '}
+                                {table.currentOrder.paymentStatus !== 'paid'
+                                  ? 'Unpaid'
+                                  : table.currentOrder.kitchenStatus !== 'served'
+                                    ? 'In Production'
+                                    : 'Paid'}
+                              </Tag>
+                            )}
                         </div>
                         <Badge color={meta.color} text={meta.label} />
                       </div>
 
                       <Space style={{ marginTop: 10 }} wrap size={4}>
-                        <Tooltip title="Start / continue order">
+                        <Tooltip title={table.currentOrder ? 'Open running table bill' : 'Start order at table'}>
                           <Button
                             size="small"
                             type="primary"
                             icon={<ShoppingCartOutlined />}
                             onClick={() => startOrder(table)}
                           >
-                            Order
+                            {table.currentOrder ? 'Open Bill' : 'Order'}
                           </Button>
                         </Tooltip>
+                        {table.status === 'cleaning' && (
+                          <Button size="small" onClick={() => changeStatus(table, 'available')}>
+                            Mark clean
+                          </Button>
+                        )}
                         <Select
                           size="small"
                           value={table.status}

@@ -58,10 +58,10 @@ const MultiStepSelectAsync = ({
   }, [firstSelectedOption]);
 
   return (
-    <Space direction="vertical" style={style}>
+    <Space direction="vertical" style={{ width: '100%', ...style }}>
       <Select
         placeholder="Select an option"
-        style={{ width: 200 }}
+        style={{ width: '100%', maxWidth: 280 }}
         {...firstSelectProps}
         loading={!firstSelectedOption ? loading : false}
         onChange={(value: any) => {
@@ -84,7 +84,7 @@ const MultiStepSelectAsync = ({
         <Select
           placeholder="Select another option"
           loading={loading}
-          style={{ width: 200 }}
+          style={{ width: '100%', maxWidth: 280 }}
           {...secondSelectProps}
           onChange={(value: any) => {
             if (onChange) {

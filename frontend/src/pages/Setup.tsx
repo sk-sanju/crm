@@ -129,7 +129,7 @@ export default function Setup() {
   // Not configured → DATABASE_URL env missing. Tell the developer what to do.
   if (status === STATUS_NOT_CONFIGURED) {
     return (
-      <div style={{ padding: 40, maxWidth: 560, margin: '0 auto' }}>
+      <div style={{ padding: '24px 16px', maxWidth: 560, margin: '0 auto' }}>
         <Alert
           type="error"
           message="Database not configured"
@@ -157,7 +157,7 @@ export default function Setup() {
   // Configured but not connected → PostgreSQL not reachable.
   if (status === STATUS_NOT_CONNECTED) {
     return (
-      <div style={{ padding: 40, maxWidth: 560, margin: '0 auto' }}>
+      <div style={{ padding: '24px 16px', maxWidth: 560, margin: '0 auto' }}>
         <Alert
           type="error"
           message="Cannot connect to PostgreSQL"

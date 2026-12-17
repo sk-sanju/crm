@@ -315,9 +315,17 @@ html
             tr
               td(colspan='3') #{translate('TAX')} #{model.taxRate} %
               td.total #{moneyFormatter({amount:model.taxTotal})}
+            if model.discount && Number(model.discount) > 0
+              tr
+                td(colspan='3') #{translate('Discount')}
+                td.total -#{moneyFormatter({amount:model.discount})}
             tr
               td.grand.total(colspan='3')  #{translate('TOTAL')} 
               td.grand.total #{moneyFormatter({amount:model.total})}
+            if model.credit && Number(model.credit) > 0
+              tr
+                td(colspan='3') #{translate('Paid')}
+                td.total #{moneyFormatter({amount:model.credit})}
         
       .col.col-24
           .space     

@@ -57,8 +57,8 @@ const KdsTicket: React.FC<{
   order: PosOrder;
   onAdvanceItem: (order: PosOrder, item: PosOrderItem) => void;
   onBumpOrder: (order: PosOrder) => void;
-  busyItemId?: string;
-}> = ({ order, onAdvanceItem, onBumpOrder, busyItemId }) => {
+  busyKey?: string;
+}> = ({ order, onAdvanceItem, onBumpOrder, busyKey }) => {
   const minutes = minutesSince(order.created);
   const tone = urgency(minutes);
   const items = order.items || [];
@@ -78,9 +78,16 @@ const KdsTicket: React.FC<{
             {typeof order.table === 'object' && order.table?.name ? ` · ${order.table.name}` : ''}
           </div>
         </div>
-        <Tag color={tone.color} icon={<ClockCircleOutlined />}>
-          {minutes}m
-        </Tag>
+        <Space size={4}>
+          {order.paymentStatus === 'paid' && (
+            <Tag color="green" style={{ marginInlineEnd: 0 }}>
+              Paid
+            </Tag>
+          )}
+          <Tag color={tone.color} icon={<ClockCircleOutlined />} style={{ marginInlineEnd: 0 }}>
+            {minutes}m
+          </Tag>
+        </Space>
       </div>
 
       {order.customer?.name ? (
@@ -121,7 +128,7 @@ const KdsTicket: React.FC<{
                 <Button
                   size="small"
                   type={action.type}
-                  loading={busyItemId === itemId}
+                  loading={busyKey === itemId}
                   onClick={() => onAdvanceItem(order, item)}
                 >
                   {prep === 'queued' ? <FireOutlined /> : null} {action.label}
@@ -138,15 +145,27 @@ const KdsTicket: React.FC<{
 
       <Button
         block
+        type={order.kitchenStatus === 'ready' ? 'default' : 'primary'}
         style={{ marginTop: 10 }}
         icon={<ThunderboltOutlined />}
+        loading={busyKey === order._id}
         onClick={() => onBumpOrder(order)}
       >
-        Complete KOT
+        {order.kitchenStatus === 'ready' ? 'Mark all served' : 'Mark all ready'}
       </Button>
     </Card>
   );
 };
+
+function normalizeStationOrder(updated: PosOrder, station: Station): PosOrder | null {
+  if (updated.kitchenStatus === 'served') return null;
+  if (station !== 'all') {
+    const stationItems = (updated.items || []).filter((item) => (item.station || 'kitchen') === station);
+    if (stationItems.length === 0) return null;
+    return { ...updated, items: stationItems };
+  }
+  return updated;
+}
 
 const POSKDS: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -164,7 +183,7 @@ const POSKDS: React.FC = () => {
       setOrders(data);
       setLastSync(new Date());
     } catch (error) {
-      notification.error({ message: 'Failed to load kitchen orders', description: (error as Error).message });
+      notification.error({ message: 'Failed to load production orders', description: (error as Error).message });
     } finally {
       setLoading(false);
     }
@@ -192,6 +211,15 @@ const POSKDS: React.FC = () => {
     ];
   }, [orders]);
 
+  const applyOrderUpdate = (updated: PosOrder) => {
+    const normalized = normalizeStationOrder(updated, station);
+    setOrders((prev) =>
+      normalized
+        ? prev.map((entry) => (entry._id === updated._id ? normalized : entry))
+        : prev.filter((entry) => entry._id !== updated._id)
+    );
+  };
+
   const advanceItem = async (order: PosOrder, item: PosOrderItem) => {
     if (!id || !item._id) return;
     const prep = item.prepStatus || 'queued';
@@ -200,7 +228,7 @@ const POSKDS: React.FC = () => {
     setBusyKey(item._id);
     try {
       const updated = await posApi.updateOrderItemStatus(id, order._id, item._id, next);
-      setOrders((prev) => prev.map((entry) => (entry._id === updated._id ? updated : entry)));
+      applyOrderUpdate(updated);
     } catch (error) {
       notification.error({ message: 'Failed to update item', description: (error as Error).message });
     } finally {
@@ -210,13 +238,16 @@ const POSKDS: React.FC = () => {
 
   const bumpOrder = async (order: PosOrder) => {
     if (!id) return;
-    const status = order.kitchenStatus === 'ready' ? 'served' : 'ready';
+    const nextKitchenStatus = order.kitchenStatus === 'ready' ? 'served' : 'ready';
     setBusyKey(order._id);
     try {
-      const updated = await posApi.updateOrderStatus(id, order._id, { status, kitchenStatus: status });
-      setOrders((prev) => prev.map((entry) => (entry._id === updated._id ? updated : entry)));
+      const updated = await posApi.updateOrderStatus(id, order._id, {
+        kitchenStatus: nextKitchenStatus,
+        ...(order.status === 'completed' ? {} : { status: nextKitchenStatus }),
+      });
+      applyOrderUpdate(updated);
     } catch (error) {
-      notification.error({ message: 'Failed to update KOT', description: (error as Error).message });
+      notification.error({ message: 'Failed to update production order', description: (error as Error).message });
     } finally {
       setBusyKey('');
     }
@@ -225,7 +256,7 @@ const POSKDS: React.FC = () => {
   const totalItems = orders.reduce((sum, order) => sum + (order.items || []).length, 0);
 
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', background: '#0b1b3a' }}>
+    <div style={{ minHeight: '100%', flex: 1, display: 'flex', flexDirection: 'column', background: '#0b1b3a' }}>
       <div
         style={{
           display: 'flex',
@@ -273,16 +304,27 @@ const POSKDS: React.FC = () => {
       </div>
 
       {loading ? (
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Spin size="large" tip="Loading KOTs…" />
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Spin size="large" tip="Loading production orders…" />
         </div>
       ) : orders.length === 0 ? (
-        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Empty description="No active KOTs. New orders will appear here automatically." />
+        <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+          <Empty
+            image={Empty.PRESENTED_IMAGE_SIMPLE}
+            description={
+              <span style={{ color: '#cbd5e1', fontSize: 14 }}>
+                No active production orders. Send an order from the Open counter tab to see it here.
+              </span>
+            }
+          >
+            <Button type="primary" onClick={() => navigate(`/pos/${id}`)}>
+              Go to POS Counter
+            </Button>
+          </Empty>
         </div>
       ) : (
         <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(280px, 1fr))', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: 16 }}>
             {columns.map((column) => (
               <div key={column.key}>
                 <div
@@ -307,7 +349,7 @@ const POSKDS: React.FC = () => {
                         borderRadius: 12,
                         padding: 20,
                         textAlign: 'center',
-                        color: '#5b6f96',
+                        color: '#8aa0c7',
                         fontSize: 12,
                       }}
                     >
@@ -320,7 +362,7 @@ const POSKDS: React.FC = () => {
                         order={order}
                         onAdvanceItem={advanceItem}
                         onBumpOrder={bumpOrder}
-                        busyItemId={busyKey}
+                        busyKey={busyKey}
                       />
                     ))
                   )}
@@ -332,8 +374,8 @@ const POSKDS: React.FC = () => {
       )}
 
       {orders.length > 0 && (
-        <div style={{ padding: '6px 16px', background: '#0b1b3a', color: '#5b6f96', fontSize: 12, borderTop: '1px solid #1d2f57' }}>
-          KOTs: {orders.length} · Ready: {orders.filter((o) => o.kitchenStatus === 'ready').length} · Oldest:{' '}
+        <div style={{ padding: '6px 16px', background: '#0b1b3a', color: '#8aa0c7', fontSize: 12, borderTop: '1px solid #1d2f57' }}>
+          Orders: {orders.length} · Ready: {orders.filter((o) => o.kitchenStatus === 'ready').length} · Oldest:{' '}
           {Math.max(...orders.map((o) => minutesSince(o.created)))}m
         </div>
       )}

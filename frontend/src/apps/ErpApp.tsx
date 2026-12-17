@@ -27,7 +27,7 @@ import useResponsive from '@/hooks/useResponsive';
 export default function ErpCrmApp() {
   const { Content } = Layout;
 
-  const { isMobile }: any = useResponsive();
+  const { isMobile, isCompactNav } = useResponsive();
   const location = useLocation();
   const isPosView = location.pathname.startsWith('/pos');
 
@@ -54,11 +54,11 @@ export default function ErpCrmApp() {
 
   if (settingIsloaded)
     return (
-      <Layout hasSider={!isMobile} style={{ minHeight: '100vh' }}>
-        {!isMobile && <Navigation />}
+      <Layout hasSider={!isCompactNav} style={{ minHeight: '100vh', overflowX: 'clip' }}>
+        {!isCompactNav && <Navigation />}
 
         <Layout style={{ minWidth: 0, flex: 1 }}>
-          <HeaderContent leftContent={isMobile ? <MobileSidebar /> : null} />
+          <HeaderContent leftContent={isCompactNav ? <MobileSidebar /> : null} />
           <Content
             style={
               isPosView
@@ -72,7 +72,7 @@ export default function ErpCrmApp() {
                     width: '100%',
                     maxWidth: 1440,
                     margin: '0 auto',
-                    padding: isMobile ? '16px' : '24px 32px',
+                    padding: isMobile ? '12px' : isCompactNav ? '18px 20px' : '24px 32px',
                   }
             }
           >

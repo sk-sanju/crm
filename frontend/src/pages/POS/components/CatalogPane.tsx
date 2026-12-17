@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Badge, Empty, Input, Space, Tag } from 'antd';
+import { Empty, Input, Tag } from 'antd';
 import { SearchOutlined } from '@ant-design/icons';
 import type { PosCategory, PosProduct } from '../types';
 import ProductCard from './ProductCard';
@@ -11,6 +11,7 @@ interface CatalogPaneProps {
   search: string;
   onChangeSearch: (value: string) => void;
   currency: string;
+  cartQtyByProduct?: Record<string, number>;
   onAdd: (product: PosProduct) => void;
   columns: number;
   compact?: boolean;
@@ -23,6 +24,7 @@ const CatalogPane: React.FC<CatalogPaneProps> = ({
   search,
   onChangeSearch,
   currency,
+  cartQtyByProduct = {},
   onAdd,
   columns,
   compact,
@@ -46,6 +48,19 @@ const CatalogPane: React.FC<CatalogPaneProps> = ({
 
   const minWidth = compact ? 110 : columns >= 5 ? 150 : columns === 4 ? 165 : 180;
 
+  const handleSearchEnter = () => {
+    const term = search.trim().toLowerCase();
+    if (!term) return;
+    const exactMatch =
+      allProducts.find((p) => (p.sku || '').trim().toLowerCase() === term) ||
+      allProducts.find((p) => p.name.trim().toLowerCase() === term);
+    const target = exactMatch || (visible.length === 1 ? visible[0] : null);
+    if (target) {
+      onAdd(target);
+      onChangeSearch('');
+    }
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
       <div style={{ padding: '14px 16px 10px' }}>
@@ -53,9 +68,10 @@ const CatalogPane: React.FC<CatalogPaneProps> = ({
           allowClear
           size={compact ? 'middle' : 'large'}
           prefix={<SearchOutlined />}
-          placeholder="Search products…"
+          placeholder="Search product name or scan SKU / press Enter…"
           value={search}
           onChange={(event) => onChangeSearch(event.target.value)}
+          onPressEnter={handleSearchEnter}
           style={{ width: '100%' }}
         />
       </div>
@@ -64,47 +80,74 @@ const CatalogPane: React.FC<CatalogPaneProps> = ({
         <div
           style={{
             display: 'flex',
+            alignItems: 'center',
             gap: 8,
             overflowX: 'auto',
-            padding: '6px 16px 12px',
+            padding: '2px 16px 12px',
             scrollbarWidth: 'thin',
+            flexShrink: 0,
           }}
         >
           <Tag.CheckableTag
             checked={activeCategory === '__all__'}
             onChange={() => onChangeCategory('__all__')}
             style={{
-              padding: '6px 14px',
-              borderRadius: 20,
+              height: 32,
+              padding: '0 14px',
+              marginInlineEnd: 0,
+              borderRadius: 999,
               fontSize: 13,
               fontWeight: 600,
-              background: activeCategory === '__all__' ? '#165DFF' : 'transparent',
+              display: 'inline-flex',
+              alignItems: 'center',
+              background: activeCategory === '__all__' ? '#165DFF' : '#fff',
               borderColor: activeCategory === '__all__' ? '#165DFF' : '#d9d9d9',
-              color: activeCategory === '__all__' ? '#fff' : '#595959',
+              color: activeCategory === '__all__' ? '#fff' : '#475569',
             }}
           >
             All
           </Tag.CheckableTag>
-          {menu.map((category) => (
-            <Tag.CheckableTag
-              key={category._id}
-              checked={activeCategory === category._id}
-              onChange={() => onChangeCategory(category._id)}
-              style={{
-                padding: '6px 14px',
-                borderRadius: 20,
-                fontSize: 13,
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                background: activeCategory === category._id ? '#165DFF' : 'transparent',
-                borderColor: activeCategory === category._id ? '#165DFF' : '#d9d9d9',
-                color: activeCategory === category._id ? '#fff' : '#595959',
-              }}
-            >
-              {category.icon} {category.name}
-              <Badge count={category.products.length} size="small" style={{ marginLeft: 6 }} />
-            </Tag.CheckableTag>
-          ))}
+          {menu.map((category) => {
+            const active = activeCategory === category._id;
+            return (
+              <Tag.CheckableTag
+                key={category._id}
+                checked={active}
+                onChange={() => onChangeCategory(category._id)}
+                style={{
+                  height: 32,
+                  padding: '0 12px',
+                  marginInlineEnd: 0,
+                  borderRadius: 999,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  whiteSpace: 'nowrap',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  background: active ? '#165DFF' : '#fff',
+                  borderColor: active ? '#165DFF' : '#d9d9d9',
+                  color: active ? '#fff' : '#475569',
+                }}
+              >
+                {category.icon && category.icon !== '📦' ? <span>{category.icon}</span> : null}
+                <span>{category.name}</span>
+                <span
+                  style={{
+                    background: active ? 'rgba(255,255,255,0.22)' : '#f1f5f9',
+                    color: active ? '#fff' : '#64748b',
+                    borderRadius: 999,
+                    padding: '0 7px',
+                    fontSize: 11,
+                    lineHeight: '18px',
+                    fontWeight: 700,
+                  }}
+                >
+                  {category.products.length}
+                </span>
+              </Tag.CheckableTag>
+            );
+          })}
         </div>
       )}
 
@@ -126,6 +169,7 @@ const CatalogPane: React.FC<CatalogPaneProps> = ({
                 categoryIcon={(product as { __icon?: string }).__icon}
                 currency={currency}
                 compact={compact}
+                cartQty={cartQtyByProduct[product._id] || 0}
                 onAdd={onAdd}
               />
             ))}

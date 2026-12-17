@@ -71,6 +71,13 @@ function rangeToDates(key: RangeKey, custom: [Dayjs, Dayjs] | null): { from?: st
   return {};
 }
 
+const PAYMENT_LABELS: Record<string, string> = {
+  cash: 'Cash',
+  card: 'Card',
+  mobile: 'UPI / Mobile',
+  other: 'Other',
+};
+
 const POSReports: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -123,7 +130,11 @@ const POSReports: React.FC = () => {
     () =>
       Object.entries(analytics?.byPayment || {})
         .filter(([, value]) => Number(value) > 0)
-        .map(([key, value]) => ({ name: key, value: Number(value) })),
+        .map(([key, value]) => ({
+          name: PAYMENT_LABELS[key] || key,
+          key,
+          value: Number(value),
+        })),
     [analytics]
   );
 
@@ -140,7 +151,7 @@ const POSReports: React.FC = () => {
   );
 
   return (
-    <div style={{ padding: 24, minHeight: '100%', background: '#f5f7fb' }}>
+    <div style={{ padding: '16px 16px 24px', minHeight: '100%', background: '#f5f7fb' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/pos/${id}`)}>
@@ -212,7 +223,7 @@ const POSReports: React.FC = () => {
             <Col xs={12} md={6}>
               <Card style={{ borderRadius: 12 }}>
                 <Statistic
-                  title="Tips + discounts"
+                  title="Tips & discounts"
                   value={analytics.totalTips}
                   suffix={`/ -${formatMoney(analytics.totalDiscounts, currency)}`}
                   formatter={(value) => formatMoney(Number(value), currency)}
@@ -248,7 +259,7 @@ const POSReports: React.FC = () => {
                     <PieChart>
                       <Pie data={paymentData} dataKey="value" nameKey="name" innerRadius={60} outerRadius={100} paddingAngle={2}>
                         {paymentData.map((entry) => (
-                          <Cell key={entry.name} fill={PAYMENT_COLORS[entry.name] || '#8c8c8c'} />
+                          <Cell key={entry.key} fill={PAYMENT_COLORS[entry.key] || '#8c8c8c'} />
                         ))}
                       </Pie>
                       <Legend />
@@ -293,6 +304,7 @@ const POSReports: React.FC = () => {
                   size="small"
                   rowKey="name"
                   pagination={false}
+                  scroll={{ x: 'max-content' }}
                   dataSource={analytics.topItems}
                   locale={{ emptyText: 'No sales in this period' }}
                   columns={[
@@ -319,7 +331,9 @@ const POSReports: React.FC = () => {
           <div style={{ marginTop: 16 }}>
             <Text type="secondary" style={{ fontSize: 12 }}>
               Showing {analytics.orderCount} completed orders. Cash {formatMoney(analytics.byPayment.cash || 0, currency)} · Card{' '}
-              {formatMoney(analytics.byPayment.card || 0, currency)} · UPI / Mobile {formatMoney(analytics.byPayment.mobile || 0, currency)}.
+              {formatMoney(analytics.byPayment.card || 0, currency)} · UPI / Mobile {formatMoney(analytics.byPayment.mobile || 0, currency)} · Other{' '}
+              {formatMoney(analytics.byPayment.other || 0, currency)}
+              {typeof analytics.totalTax === 'number' && analytics.totalTax > 0 ? ` · GST/Tax ${formatMoney(analytics.totalTax, currency)}` : ''}.
             </Text>
           </div>
         </>
