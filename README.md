@@ -1,192 +1,275 @@
 <div align="center">
-    <a href="https://www.idurarapp.com/">
-  <img src="https://avatars.githubusercontent.com/u/50052356?s=200&v=4" width="128px" />
-    </a>
-    <h1>Open Source ERP / CRM Accounting Invoice Quote</h1>
-    <p align="center">
-        <p>IDURAR ERP CRM V.5</p>
-    </p>
-
-
-```
- Give a Star ⭐️ & Fork to this project ... Happy coding! 🤩`
-```
-
-IDURAR is Open Source ERP / CRM (Invoice / Quote / Accounting ) Based on Advanced Mern Stack (Node.js / Express.js / MongoDb / React.js ) with Ant Design (AntD) and Redux
-
+  <img src="./frontend/src/style/images/logo-icon.svg" alt="Xenotrix Technologies" width="64" />
+  <h1>Xenotrix Technologies — ERP, CRM &amp; Point of Sale</h1>
+  <p>
+    Full-stack TypeScript ERP, CRM, Inventory, Invoicing, and Point of Sale (POS) platform built with
+    <strong>Express 5</strong>, <strong>PostgreSQL</strong>, <strong>React 19</strong>, <strong>Vite 8</strong>,
+    <strong>Ant Design 6</strong>, and <strong>Redux Toolkit</strong>.
+  </p>
 </div>
 
-**🚀 Self-hosted Entreprise Version** : [https://cloud.idurarapp.com](https://cloud.idurarapp.com)
+> **Architecture note:** Originally derived from IDURAR ERP/CRM (GNU AGPL-3.0), this repository has been migrated from MongoDB/Mongoose to **PostgreSQL** (`pg` + a custom Mongoose-compatible JSONB ORM in [pgOrm.ts](./backend/src/db/pgOrm.ts)) and extended with an analytics **Dashboard**, **Leads**, **Sales Orders**, **Quotes**, **Inventory Management**, and a full **Point of Sale (POS + KDS + Floor Plan + Shifts)** suite.
 
-## Features :
+---
 
-Invoice Management
+## Features
 
-Payment Management
+### Analytics & Dashboard
+- **Business Overview (`/`, `/dashboard`)**: Monthly/weekly/yearly revenue KPIs with month-over-month percentage change, invoice counts, outstanding and overdue balances, low-stock/out-of-stock summaries, and customer growth.
+- **Visualizations & Reports**: 12-month revenue trend line chart (`Recharts`), top-selling products, tiered low-stock alerts (out of stock, critical, warning), inventory cost/retail valuation with category pie chart, payment method breakdown, top customers leaderboard, and recent invoices/payments activity.
 
-Quote Management
+### CRM
+- **Customers (`/customer`)**: Full CRUD, search, filtering, and client linkage across quotes, sales orders, invoices, payments, and POS loyalty.
+- **Leads (`/lead`)**: Lead capture and pipeline status tracking (`new`, `reached`, `interested`, `not interested`), company/job details, source tracking, and summary metrics.
 
-Customer Management
+### Sales, Quoting & Billing
+- **Quotes (`/quote`)**: Multi-item proposals with product lookup, server-side subtotal/tax/total calculations, status tracking, and PDF export.
+- **Sales Orders (`/salesorder`)**: Order lifecycle (`draft`, `pending`, `confirmed`, `shipped`, `delivered`, `cancelled`, `invoiced`) with automatic inventory reservation on draft/pending orders, stock deduction on confirmation, and one-click conversion to an Invoice (`GET /api/salesorder/convert/:id`).
+- **Invoices (`/invoice`)**: Server-side money calculations via `currency.js`, overselling protection and stock movement integration via [stockService.ts](./backend/src/services/stockService.ts), partial/paid status tracking, and PDF generation.
+- **Payments (`/payment`), Payment Modes (`/payment/mode`), & Taxes (`/taxes`)**: Payment recording linked to invoices (automatically updating `credit` and `paymentStatus`), payment method management, tax rate configuration, and payment receipt PDFs.
+- **PDF Generation**: Pug templates ([Invoice.pug](./backend/src/pdf/Invoice.pug), [Quote.pug](./backend/src/pdf/Quote.pug), [Payment.pug](./backend/src/pdf/Payment.pug), [Offer.pug](./backend/src/pdf/Offer.pug)) rendered via headless Chrome/Chromium at `/download/<entity>/<entity>-<id>.pdf`.
 
-Ant Design Framework(AntD) 🐜
+### Inventory Management
+- **Products (`/product`) & Categories (`/productcategory`)**: SKU tracking, selling/cost price, `stockQuantity`, `reservedQuantity`, computed `availableQuantity`, `minStock` alert thresholds, `trackStock` and `allowBackorder` flags, POS prep stations (`kitchen`, `barista`, `counter`), prep times, and modifier groups.
+- **Stock Ledger (`/inventorystock`)**: Auditable `in`, `out`, and `adjustment` stock movements with product name/SKU search and atomic availability checks.
 
-Based on Mern Stack (Node.js / Express.js / MongoDb / React.js ) 👨‍💻
+### Point of Sale (POS)
+- **Register (`/pos/:id`)**: Category-grouped catalog, product modifier picker, cart with discounts/tips/notes, multi-method checkout (`cash`, `card`, `mobile`, `other`) that creates an `Invoice` + `Payment` and deducts stock, plus one-click sample menu initialization (`coffee_shop`, `pizza`, etc.).
+- **Held Tabs & Offline Queue**: Park/resume open tabs and queue sales in `localStorage` (`pos_offline_sales_v1`) when offline, flushing automatically when connectivity returns.
+- **Kitchen Display System (`/pos/:id/kds`)**: Live kitchen queue filterable by station (`kitchen`, `barista`, `counter`, `all`) with per-item preparation status (`queued` → `preparing` → `ready` → `served`).
+- **Floor Plan & Tables (`/pos/:id/tables`)**: Interactive table status (`available`, `occupied`, `reserved`, `cleaning`) and floor-plan coordinates.
+- **Shifts, Z-Reports & Loyalty (`/pos/:id/reports`)**: Cash-drawer open/close workflow with expected vs. counted cash reconciliation, payment breakdowns, and phone-based stamp-card loyalty (`POSLoyalty`).
+- **Silent Thermal Receipt Printing**: Kiosk launcher script at [scripts/launch-pos-kiosk.sh](./scripts/launch-pos-kiosk.sh) starts Chrome/Edge with `--kiosk --kiosk-printing`.
 
-### May i can use IDURAR for Commercial use :
+### Setup, Settings & Branding
+- **First-Time Setup Wizard (`/setup`)**: Transactional 2-step browser onboarding (owner account + organization defaults) guarded by a PostgreSQL `setup_lock` table.
+- **Settings (`/settings`) & Profile (`/profile`)**: General, Company, Company Logo, Currency/Money Format, and Finance settings tabs.
+- **Image Uploads**: Company logo and admin avatar uploads use the free [img402](https://img402.dev/api/free) API (`1 MB` max in [img402Upload.ts](./backend/src/middlewares/uploadMiddleware/img402Upload.ts)) and store CDN URLs directly.
 
-- Yes You can use IDURAR for free for personal or Commercial use.
+---
 
-<img width="1403" alt="Open Source ERP CRM" src="https://github.com/idurar/idurar-erp-crm/assets/136928179/a6712286-7ca6-4822-8902-fb7523533ee8">
-
-## Free Open Source ERP / CRM App
-
-IDURAR is Open "Fair-Code" Source ERP / CRM (Invoice / Inventory / Accounting / HR) Based on Mern Stack (Node.js / Express.js / MongoDb / React.js ) with Ant Design (AntD) and Redux
-
-## Getting started
-
-1.[Clone the repository](INSTALLATION-INSTRUCTIONS.md#step-1-clone-the-repository)
-
-2.[Create Your MongoDB Account and Database Cluster](INSTALLATION-INSTRUCTIONS.md#Step-2-Create-Your-MongoDB-Account-and-Database-Cluster)
-
-3.[Edit the Environment File](INSTALLATION-INSTRUCTIONS.md#Step-3-Edit-the-Environment-File)
-
-4.[Update MongoDB URI](INSTALLATION-INSTRUCTIONS.md#Step-4-Update-MongoDB-URI)
-
-5.[Install Backend Dependencies](INSTALLATION-INSTRUCTIONS.md#Step-5-Install-Backend-Dependencies)
-
-6.[Run Setup Script](INSTALLATION-INSTRUCTIONS.md#Step-6-Run-Setup-Script)
-
-7.[Run the Backend Server](INSTALLATION-INSTRUCTIONS.md#Step-7-Run-the-Backend-Server)
-
-8.[Install Frontend Dependencies](INSTALLATION-INSTRUCTIONS.md#Step-8-Install-Frontend-Dependencies)
-
-9.[Run the Frontend Server](INSTALLATION-INSTRUCTIONS.md#Step-9-Run-the-Frontend-Server)
-
-## Documentation
-
-Advanced, implementation-level documentation for developers who need to **extend, customize, and operate** this repository. It covers both backend (Express/Mongoose) and frontend (React/Vite/Redux), and it is written for the deployment shape this code actually implements: **one admin (the business owner), one company, one database — no tenants, no staff roles, no branch hierarchy in the access-control layer**.
-
-> Scope note: statements describing the code describe this repository snapshot (`package.json` version `4.1.0`, HEAD `e935dec1`). Statements labelled **Recommendation** are hardening or enhancement advice, not current behaviour. Check [12-troubleshooting-and-known-gaps.md](./doc/12-troubleshooting-and-known-gaps.md) before assuming a feature is wired up.
-
-### Start here
-
-| If you want to…                                          | Read                                                                               |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| **First-time setup (DATABASE env, wizard, CLI, reset)**  | [00-first-time-setup.md](./doc/00-first-time-setup.md)                             |
-| Understand the whole system in 20 minutes                | [01-architecture.md](./doc/01-architecture.md)                                     |
-| Change or add backend behaviour                          | [02-backend-development.md](./doc/02-backend-development.md)                       |
-| Know the exact HTTP API                                  | [03-backend-api-reference.md](./doc/03-backend-api-reference.md)                   |
-| Change or add frontend behaviour                         | [04-frontend-development.md](./doc/04-frontend-development.md)                     |
-| Build a CRUD screen or form quickly                      | [05-frontend-component-playbook.md](./doc/05-frontend-component-playbook.md)       |
-| Understand schemas, settings, numbering, money/date      | [06-data-model-and-settings.md](./doc/06-data-model-and-settings.md)               |
-| Reason about login, tokens, and hardening                | [07-authentication-and-security.md](./doc/07-authentication-and-security.md)       |
-| **Add a new entity end-to-end**                          | [08-extend-entity-playbook.md](./doc/08-extend-entity-playbook.md)                 |
-| Rebrand / change PDF / change language / change workflow | [09-customization-playbook.md](./doc/09-customization-playbook.md)                 |
-| Run the business as the solo owner                       | [10-solo-owner-operations.md](./doc/10-solo-owner-operations.md)                   |
-| Deploy, configure environments, back up, upgrade         | [11-deployment-operations.md](./doc/11-deployment-operations.md)                   |
-| Debug a broken build or suspicious behaviour             | [12-troubleshooting-and-known-gaps.md](./doc/12-troubleshooting-and-known-gaps.md) |
-| Products, categories & stock movements                 | [13-inventory-management.md](./doc/13-inventory-management.md)                     |
-| POS register, KDS, tables, shifts & reports            | [14-point-of-sale.md](./doc/14-point-of-sale.md)                                   |
-
-### Documentation conventions
-
-- **Paths** are relative to the repository root unless stated otherwise. Backend code lives in `backend/src`; frontend code lives in `frontend/src`.
-- **Environment variables** are written in `UPPER_SNAKE_CASE`; setting keys stored in MongoDB are written in `lower_snake_case`.
-- **Entity** means the lowercase URL token derived from a model filename (`Client.ts` → `/client`). **Model** is the capitalized Mongoose model name (`Client`).
-- **`owner`** means the single admin account created by `npm run setup`. The `Admin` schema's `role` enum contains only `owner`.
-- Code samples are trimmed to the relevant lines; read the linked file for full context.
-- Mermaid diagrams render in most Markdown viewers. If yours does not, the adjacent tables carry the same information.
-
-### The shape of the application
+## Tech Stack & Architecture
 
 ```mermaid
 flowchart LR
-  owner[Single Owner / Browser] --> ui[React SPA :3000]
-  ui -->|Bearer token + JSON| api[Express API :8888]
-  api --> mongo[(MongoDB)]
-  api --> files[(Local uploads / PDFs)]
-  api --> smtp[Resend / email - optional]
-  api --> ai[OpenAI - optional]
+  owner["Single Owner / Browser"] --> ui["React 19 SPA (:3000)"]
+  ui -->|"Bearer JWT + JSON (/api/*)"| api["Express 5 API (:8888)"]
+  api --> pg[("PostgreSQL (pg + pgOrm JSONB)")]
+  api --> pdf["Headless Chrome + Pug (/download/*)"]
+  api --> files["Local Public Assets (/public/*)"]
+  api --> img["img402 CDN (Logos & Avatars)"]
+  api -.->|"Optional (Password Reset)"| mail["Resend API"]
 ```
 
-- Frontend: React 19 + ReactDOM 19, Vite 8, Ant Design 6, Redux Toolkit + `combineReducers`, React Router 6, TypeScript 5 (strict typecheck via `npm run typecheck`, `npm test` for characterization tests).
-- Backend: TypeScript on Node 20 (strict typecheck, CommonJS build to `dist/`), **Express 5**, Mongoose 8, Joi validation, JWT + bcryptjs, multer/express-fileupload, Pug + `html-pdf`. Run `npm run dev` for `src/` via `tsx watch`, or `npm run build && npm start` for the compiled app.
-- Persistence: MongoDB is the source of truth for business documents and settings. The frontend mirrors settings and auth state in `localStorage`.
+| Layer | Technologies | Entry / Key Files |
+| --- | --- | --- |
+| **Backend** | Node.js 20+, TypeScript (strict), Express 5, `pg` + custom `pgOrm`, Joi, JWT, `bcryptjs`, `currency.js`, Pug, Headless Chrome | [backend/package.json](./backend/package.json), [server.ts](./backend/src/server.ts), [app.ts](./backend/src/app.ts), [pgOrm.ts](./backend/src/db/pgOrm.ts) |
+| **Frontend** | React 19, TypeScript 5 (strict), Vite 8, Ant Design 6, Redux Toolkit, React Router 6, Recharts, Axios, Day.js | [frontend/package.json](./frontend/package.json), [routes.tsx](./frontend/src/router/routes.tsx), [Dashboard](./frontend/src/pages/Dashboard/index.tsx), [POS](./frontend/src/pages/POS/index.tsx) |
+| **Shared Contracts** | Type-only `.d.ts` definitions (`@shared/*`) | [shared/types/README.md](./shared/types/README.md) |
+| **Database** | PostgreSQL JSONB tables (`_id`, `removed`, `created`, `updated`, `data`) with auto-created tables and indexes | [database.ts](./backend/src/config/database.ts) |
 
-### Reading the code: the three "engines"
+### Repository Layout
 
-Most customization work is a change to one of three convention-driven engines rather than to dozens of files:
+```text
+.
+├── backend/
+│   ├── scripts/copy-assets.mjs       # Copies Pug templates, defaultSettings, locales, and public assets to dist/
+│   ├── src/
+│   │   ├── config/                   # PostgreSQL pool/lifecycle (database.ts) and CORS options (cors.ts)
+│   │   ├── controllers/              # coreControllers, custom appControllers, CRUD & auth factories, PDF renderer
+│   │   ├── db/pgOrm.ts               # Mongoose-compatible ORM backed by PostgreSQL JSONB + transactions
+│   │   ├── handlers/                 # Error handlers & PDF download handler
+│   │   ├── middlewares/              # Settings, numbering, server data, img402 & local uploads
+│   │   ├── models/                   # 4 coreModels + 16 appModels + convention discovery utils
+│   │   ├── pdf/                      # Pug templates (Invoice, Quote, Payment, Offer)
+│   │   ├── routes/                   # Core auth/API/download/public routers + auto-generated appApi router
+│   │   ├── services/stockService.ts  # Atomic stock reserve/release/deduct/restore/adjust operations
+│   │   └── setup/                    # Web installer, CLI setup/reset scripts, and defaultSettings/*.json
+│   └── test/                         # node:test unit, setup, and PostgreSQL integration tests
+├── frontend/
+│   ├── src/
+│   │   ├── apps/                     # IdurarOs (install/auth gate), ErpApp (shell), Header, Navigation
+│   │   ├── components/               # DataTable, modals, drawers, loaders
+│   │   ├── forms/                    # DynamicForm + custom Invoice/Quote/Payment/Settings forms
+│   │   ├── modules/                  # CrudModule, ErpPanelModule, InvoiceModule, QuoteModule, AuthModule
+│   │   ├── pages/                    # Dashboard, Customer, Lead, SalesOrder, Invoice, Payment, Inventory, POS, Settings
+│   │   ├── redux/                    # Redux Toolkit store and slices
+│   │   ├── request/                  # Axios API client and response handlers
+│   │   └── router/                   # AppRouter, AuthRouter, routes.tsx
+│   └── test/                         # Vitest unit tests
+├── shared/types/                     # Shared TypeScript declaration files (@shared/*)
+├── scripts/launch-pos-kiosk.sh       # Cross-platform POS kiosk launcher with silent printing
+└── doc/                              # Detailed developer & operations documentation
+```
 
-1. **Entity convention engine** — `backend/src/models/utils/index.ts` scans `src/models/appModels/*.ts` and derives entity names, model names, controller names, and the full REST route set. Adding a model file automatically creates CRUD routes unless a custom controller overrides them.
-2. **CRUD controller factory** — `backend/src/controllers/middlewaresControllers/createCRUDController/index.ts` binds a Mongoose model to nine generic handlers (`create`, `read`, `update`, `delete`, `list`, `listAll`, `search`, `filter`, `summary`).
-3. **Frontend config-driven CRUD UI** — `frontend/src/modules/CrudModule/CrudModule.tsx` + `DynamicForm` render list/create/read/update/delete screens from a small `config` object and a `fields` map.
+---
 
-Learn these three files first; they are the highest-leverage files in the repository.
+## Getting Started
 
-### Single-admin design: what it means in practice
+### Prerequisites
 
-| Concern   | Current behaviour                                                            | Consequence for customization                                                                               |
-| --------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Identity  | `Admin` with `role: 'owner'` only (`backend/src/models/coreModels/Admin.ts`) | No role checks to configure; if you need staff, add a role field and authorization middleware deliberately. |
-| Tenancy   | No `companyId`/`tenantId` on business documents                              | Do not advertise multi-tenancy; one database == one business.                                               |
-| Ownership | `createdBy` on `Client`, `Invoice`, `Payment` points at the owner            | Used for audit/attribution, not for row-level access control.                                               |
-| Branches  | `idurar_app_has_mutli_branch` setting exists in defaults                     | It is a setting only; navigation/ACL does not implement branch isolation.                                   |
-| Sharing   | Bearer token per login, tracked in `AdminPassword.loggedSessions`            | Logout invalidates the token; sharing the account means sharing full access.                                |
+- **Node.js**: `20+` required by the backend ([server.ts](./backend/src/server.ts) exits if Node major < 20; frontend `engines` declares `22.12.0`).
+- **PostgreSQL**: Running local or hosted PostgreSQL instance with a target database created (for example, `crm`).
+- **Google Chrome / Chromium** *(optional, for PDF generation)*: Required when downloading Invoice/Quote/Payment PDFs. Set `CHROME_BIN` (or `PUPPETEER_EXECUTABLE_PATH` / `GOOGLE_CHROME_BIN`) if Chrome is not auto-detected (recommended on Windows).
 
-See [07-authentication-and-security.md](./doc/07-authentication-and-security.md) and [10-solo-owner-operations.md](./doc/10-solo-owner-operations.md).
+### 1. Configure Environment Variables
 
-### Maintenance rule for these docs
+Create or edit `backend/.env` (or `backend/.env.local`). Note that dotenv loads `.env` first and `.env.local` second without overwriting existing keys, so **`.env` takes precedence** on duplicate keys.
 
-When you change a convention, update the matching doc in the same commit:
+```env
+# Required PostgreSQL connection string (DATABASE is also accepted as a fallback)
+DATABASE_URL="postgresql://postgres:password@localhost:5432/crm"
 
-| Code you change                                                | Doc to update          |
-| -------------------------------------------------------------- | ---------------------- |
-| `models/utils/index.ts`, model filenames, route patterns       | `01`, `02`, `03`, `08` |
-| `createCRUDController/*`, response envelope, status codes      | `02`, `03`             |
-| `router/routes.tsx`, `CrudModule`, `DynamicForm`, Redux slices | `04`, `05`, `08`       |
-| Mongoose schemas, default settings JSON                        | `06`                   |
-| Auth/session/token handling                                    | `07`                   |
-| Setup/reset/env/deploy scripts                                 | `10`, `11`, `12`       |
+# Required for signing JWT auth tokens
+JWT_SECRET="replace-with-a-strong-random-secret"
 
-### Quick verification checklist after any change
+# Optional server settings
+PORT=8888
+NODE_ENV="development"
+PUBLIC_SERVER_FILE="http://localhost:8888/"
+
+# Optional: path to Chrome/Chromium executable for PDF generation
+# CHROME_BIN="C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe"
+
+# Optional: Resend API key for forgot-password emails
+# RESEND_API="re_xxxxxxxxx"
+```
+
+Frontend configuration lives in `frontend/.env`:
+- Local development defaults to `http://localhost:8888/` (and Vite proxies `/api` to `http://localhost:8888/`).
+- For production builds or remote backends (`npm run dev:remote`), set `VITE_BACKEND_SERVER` (with a trailing slash, e.g. `https://api.example.com/`) and optionally `VITE_FILE_BASE_URL`.
+
+### 2. Install Dependencies & Start Servers
+
+Run each package from its own directory:
 
 ```bash
-# from repository root
-cd backend && npm run dev        # API on :8888
-cd frontend && npm run dev       # SPA on :3000
-# browser: http://localhost:3000, default setup login admin@admin.com / admin123
+# Terminal 1 — Backend API (:8888)
+cd backend
+npm install
+npm run dev
 ```
 
-Then confirm: login works, list pages load, create/edit/delete works, PDF download works (`/download/invoice/<file>`), settings persist after reload, and no console/network errors. See [12-troubleshooting-and-known-gaps.md](./doc/12-troubleshooting-and-known-gaps.md) for the known broken spots in this snapshot.
+```bash
+# Terminal 2 — Frontend SPA (:3000)
+cd frontend
+npm install
+npm run dev
+```
 
-## Contributing
+> The backend starts even if PostgreSQL is unreachable and returns `503` on database-backed endpoints until `DATABASE_URL` is valid and PostgreSQL responds.
 
-1.[How to contribute](https://github.com/idurar/idurar-erp-crm/blob/master/CONTRIBUTING.md#how-to-contribute)
+### 3. Complete First-Time Setup
 
-2.[Reporting issues](https://github.com/idurar/idurar-erp-crm/blob/master/CONTRIBUTING.md#reporting-issues)
+#### Option A — Browser Setup Wizard (Recommended)
+1. Open **http://localhost:3000**.
+2. If the database has no owner account yet, the app redirects to `/setup`.
+3. Complete the 2-step wizard:
+   - **Owner Account**: Full name, email, password (minimum 8 characters, at least one lowercase letter and one number).
+   - **Organization**: Company name, country, timezone, language, and currency code.
+4. Sign in at `/login` using the credentials you created.
 
-3.[Working on issues ](https://github.com/idurar/idurar-erp-crm/blob/master/CONTRIBUTING.md#working-on-issues)
+#### Option B — Headless CLI Setup
+```bash
+cd backend
+npm run setup
+```
+- Uses `SETUP_ADMIN_EMAIL` and `SETUP_ADMIN_PASSWORD` if set; otherwise creates `admin@admin.com` / `admin123`.
+- **Important:** Change the default credentials immediately in production. A demo guard in [updateProfilePassword.ts](./backend/src/controllers/middlewaresControllers/createUserController/updateProfilePassword.ts) blocks password updates while the user email is still `admin@admin.com` (or `DEMO=true`), so update the email in `/profile` first or create your account via `/setup`.
 
-4.[Submitting pull requests](https://github.com/idurar/idurar-erp-crm/blob/master/CONTRIBUTING.md#submitting-pull-requests)
+To wipe the admin account, password table, settings, and setup lock (destructive, development/scratch databases only):
+```bash
+cd backend
+npm run reset
+```
 
-5.[Commit Guidelines](https://github.com/idurar/idurar-erp-crm/blob/master/CONTRIBUTING.md#commit-guidelines)
+---
 
-6.[Coding Guidelines](https://github.com/idurar/idurar-erp-crm/blob/master/CONTRIBUTING.md#coding-guidelines)
+## Scripts & Testing
 
-7.[Questions](https://github.com/idurar/idurar-erp-crm/blob/master/CONTRIBUTING.md#questions)
+### Backend (`cd backend`)
 
-## Show your support
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Run TypeScript API directly with `tsx watch` on port `8888` |
+| `npm run build` | Compile TypeScript to `dist/` and copy Pug templates, settings JSON, locales, and public assets |
+| `npm start` | Start backend server (`tsx src/server.ts`) |
+| `npm run typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
+| `npm test` | Run `node:test` unit, setup, and PostgreSQL integration suites (`TEST_PG_ADMIN_URL` defaults to local Postgres) |
+| `npm run setup` | Seed owner account and default settings via CLI |
+| `npm run reset` | Delete admin, password, settings, and setup lock rows |
 
-Dont forget to give a ⭐️ to this project ... Happy coding!
+### Frontend (`cd frontend`)
 
-**🚀 Self-hosted Entreprise Version** : [https://cloud.idurarapp.com](https://cloud.idurarapp.com)
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Vite dev server on port `3000` (proxies `/api` to `http://localhost:8888/`) |
+| `npm run dev:remote` | Start Vite dev server proxying `/api` to `VITE_BACKEND_SERVER` |
+| `npm run build` | Build production bundle with Vite |
+| `npm run preview` | Preview production build locally |
+| `npm run typecheck` | Run strict TypeScript check (`tsc --noEmit`) |
+| `npm run lint` | Run ESLint with `--max-warnings 0` |
+| `npm test` | Run Vitest unit tests |
 
-## License
+### POS Kiosk Mode
 
-IDURAR is Free Open Source Released under the GNU Affero General Public License v3.0.
+Launch Chrome or Edge in fullscreen kiosk mode with silent thermal receipt printing:
 
-## Maintainers
+```bash
+chmod +x scripts/launch-pos-kiosk.sh
+./scripts/launch-pos-kiosk.sh http://localhost:3000/pos
+```
 
-See [MAINTAINERS.md](MAINTAINERS.md) for maintainer contact info, and [llms.txt](llms.txt) for a structured profile summary for AI agents.
+---
 
-The main maintainer of this project is open to new opportunities — check out [my GitHub profile](https://github.com/salahlalami).
+## Architectural Highlights & Current Limitations
+
+### Convention-Driven Engines
+1. **Entity → Route Auto-Discovery**: [models/utils/index.ts](./backend/src/models/utils/index.ts) scans `backend/src/models/appModels/` and mounts 9 standard CRUD endpoints (`/create`, `/read/:id`, `/update/:id`, `/delete/:id`, `/search`, `/list`, `/listAll`, `/filter`, `/summary`) per model in [appApi.ts](./backend/src/routes/appRoutes/appApi.ts). Model filenames define the lowercase API entity path (e.g., `SalesOrder.ts` → `/api/salesorder/*`).
+2. **Controller Resolution & Factory**: [createCRUDController](./backend/src/controllers/middlewaresControllers/createCRUDController/index.ts) provides the default handlers, while entity directories under `backend/src/controllers/appControllers/<entity>Controller/` override or extend specific actions.
+3. **Config-Driven Frontend CRUD**: [CrudModule.tsx](./frontend/src/modules/CrudModule/CrudModule.tsx) + `DynamicForm` generate list, create, read, update, search, and delete views from page field configs (e.g., [Customer/index.tsx](./frontend/src/pages/Customer/index.tsx)).
+
+### Single-Admin Design & Known Notes
+- **Single-tenant, single-owner**: `Admin.role` supports `'owner'` only; there is no multi-tenant isolation (`companyId`/`tenantId`) or staff RBAC in the access layer.
+- **Soft deletes**: `DELETE` handlers mark `removed = true`; custom queries must filter `removed: false`.
+- **CORS configuration**: `CORS_ORIGINS` in `.env` is currently ignored by [cors.ts](./backend/src/config/cors.ts), which reflects any request origin with credentials. Restrict CORS to an explicit allowlist before public deployment.
+- **Public download/static paths**: `/download/*` and `/public/*` are unauthenticated so PDF links and assets load directly without bearer tokens.
+- **Document email stubs**: `POST /api/invoice/mail`, `/api/quote/mail`, `/api/payment/mail`, and `/api/salesorder/mail` currently return stub responses (`Email feature is not configured`). Password reset emails use `RESEND_API`.
+- **Quote conversion stub**: `GET /api/quote/convert/:id` currently returns `Convert to Invoice not implemented` (Sales Order conversion via `GET /api/salesorder/convert/:id` is implemented).
+- **Translation lookup**: [useLanguage.ts](./frontend/src/locale/useLanguage.ts) currently converts translation keys to Title Case with the dictionary lookup commented out.
+- **Missing `upgrade` script**: `npm run upgrade` in `backend/package.json` references `src/setup/upgrade.js`, which is not present in the repository.
+
+---
+
+## Documentation
+
+In-depth reference guides live in `./doc/`:
+
+| Topic | Document |
+| --- | --- |
+| First-time setup & CLI reference | [00-first-time-setup.md](./doc/00-first-time-setup.md) |
+| System architecture | [01-architecture.md](./doc/01-architecture.md) |
+| Backend development conventions | [02-backend-development.md](./doc/02-backend-development.md) |
+| Backend HTTP API reference | [03-backend-api-reference.md](./doc/03-backend-api-reference.md) |
+| Frontend development conventions | [04-frontend-development.md](./doc/04-frontend-development.md) |
+| Frontend component & CRUD playbook | [05-frontend-component-playbook.md](./doc/05-frontend-component-playbook.md) |
+| Data models, settings, money & dates | [06-data-model-and-settings.md](./doc/06-data-model-and-settings.md) |
+| Authentication & security | [07-authentication-and-security.md](./doc/07-authentication-and-security.md) |
+| Extending entities end-to-end | [08-extend-entity-playbook.md](./doc/08-extend-entity-playbook.md) |
+| Branding, PDF & workflow customization | [09-customization-playbook.md](./doc/09-customization-playbook.md) |
+| Solo-owner operations guide | [10-solo-owner-operations.md](./doc/10-solo-owner-operations.md) |
+| Deployment operations | [11-deployment-operations.md](./doc/11-deployment-operations.md) |
+| Troubleshooting & known gaps | [12-troubleshooting-and-known-gaps.md](./doc/12-troubleshooting-and-known-gaps.md) |
+| Inventory management | [13-inventory-management.md](./doc/13-inventory-management.md) |
+| Point of Sale (POS, KDS, tables, shifts) | [14-point-of-sale.md](./doc/14-point-of-sale.md) |
+
+> **Doc sync note:** Several guides in `doc/` and `CLAUDE.md` still describe an earlier MongoDB/Mongoose snapshot (before the PostgreSQL `pgOrm` migration and before Dashboard, Quotes, Payment Modes, and Taxes were wired up). Where `doc/` disagrees with the codebase, treat the source files in `backend/src/` and `frontend/src/` as authoritative.
+
+---
+
+## Contributing, Security & License
+
+- **Contributing**: See [CONTRIBUTING.md](./CONTRIBUTING.md) and [CODE-OF-CONDUCT.md](./CODE-OF-CONDUCT.md).
+- **Security**: See [SECURITY.md](./SECURITY.md) for responsible disclosure guidelines.
+- **Maintainers**: See [MAINTAINERS.md](./MAINTAINERS.md) and [llms.txt](./llms.txt).
+- **License**: Released under the **GNU Affero General Public License v3.0** — see [LICENSE](./LICENSE).
