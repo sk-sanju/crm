@@ -8,7 +8,7 @@
   {
     "settingCategory": "client_settings",
     "settingKey": "client_status",
-    "settingValue": ["active", "new", "premium", "unactive"],
+    "settingValue": ["active", "new", "premium", "inactive"],
     "valueType": "array"
   },
   {
@@ -17,7 +17,7 @@
     "settingValue": [
       "self checking",
       "sales lead",
-      "recomendation",
+      "recommendation",
       "facebook",
       "instagram",
       "tiktok",
@@ -38,7 +38,7 @@
       "startup",
       "small company",
       "services business",
-      "retails",
+      "retail",
       "cafe & restaurant"
     ],
     "valueType": "array"

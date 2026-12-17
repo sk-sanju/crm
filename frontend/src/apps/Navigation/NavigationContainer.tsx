@@ -25,7 +25,6 @@ import {
   CreditCardOutlined,
   MenuOutlined,
   FileOutlined,
-  ShopOutlined,
   FilterOutlined,
   WalletOutlined,
   ReconciliationOutlined,
@@ -118,11 +117,6 @@ function Sidebar({ collapsible, isMobile = false }: any) {
       key: 'paymentMode',
       label: <Link to={'/payment/mode'}>{translate('payments_mode')}</Link>,
       icon: <WalletOutlined />,
-    },
-    {
-      key: 'taxes',
-      label: <Link to={'/taxes'}>{translate('taxes')}</Link>,
-      icon: <ShopOutlined />,
     },
     {
       key: 'product',

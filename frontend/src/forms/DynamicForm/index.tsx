@@ -207,7 +207,7 @@ function buildFieldControl(
     case 'number':
       return <InputNumber style={{ width: '100%' }} placeholder={field.placeholder} />;
     case 'phone':
-      return <Input style={{ width: '100%' }} placeholder="+1 123 456 789" />;
+      return <Input style={{ width: '100%' }} placeholder="+91 98765 43210" />;
     case 'boolean':
       return <Switch checkedChildren={<CheckOutlined />} unCheckedChildren={<CloseOutlined />} />;
     case 'date':

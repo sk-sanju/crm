@@ -3,7 +3,7 @@ import { Button, Divider, Modal, Space, Tag, Table, Tooltip, Typography } from '
 import type { ColumnType } from 'antd/es/table';
 import { DeleteOutlined, ReloadOutlined } from '@ant-design/icons';
 import type { PosOrder } from '../types';
-import { formatMoney, orderTypeLabel } from '../utils';
+import { formatMoney, formatPosDateTime, orderTypeLabel } from '../utils';
 
 const { Text, Title } = Typography;
 
@@ -16,7 +16,7 @@ interface OrderDetailModalProps {
   onCancel: (order: PosOrder) => void;
 }
 
-const columns: ColumnType<any>[] = [
+const getColumns = (currency: string): ColumnType<any>[] => [
   {
     title: 'Item',
     dataIndex: 'itemName',
@@ -39,14 +39,14 @@ const columns: ColumnType<any>[] = [
     dataIndex: 'price',
     key: 'price',
     align: 'right',
-    render: (price: number) => formatMoney(Number(price) || 0),
+    render: (price: number) => formatMoney(Number(price) || 0, currency),
   },
   {
     title: 'Total',
     dataIndex: 'total',
     key: 'total',
     align: 'right',
-    render: (total: number) => formatMoney(Number(total) || 0),
+    render: (total: number) => formatMoney(Number(total) || 0, currency),
   },
   {
     title: 'Status',
@@ -117,7 +117,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               : '—'}
           <br />
           <Text strong>Date:</Text>{' '}
-          {order?.created ? new Date(order.created).toLocaleString() : '—'}
+          {order?.created ? formatPosDateTime(order.created) : '—'}
           <br />
           <Text strong>Payment status:</Text>{' '}
           {order?.paymentStatus || '—'}
@@ -129,7 +129,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
         </Title>
         <Table
           dataSource={items}
-          columns={columns}
+          columns={getColumns(currency)}
           rowKey="key"
           size="middle"
           scroll={{ x: 700 }}

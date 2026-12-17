@@ -5,7 +5,7 @@ const codeMessage: Record<number, string> = {
   204: 'Delete data successfully. ',
   400: 'There was an error in the request sent, and the server did not create or modify data. ',
   401: 'The admin does not have permission please try to login again. ',
-  403: 'The admin is authorized, but access is forbidden. ',
+  403: 'The admin is authorised, but access is forbidden. ',
   404: 'The request sent is for a record that does not exist, and the server is not operating. ',
   406: 'The requested format is not available. ',
   410: 'The requested resource has been permanently deleted and will no longer be available. ',

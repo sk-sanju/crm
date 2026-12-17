@@ -22,7 +22,7 @@ const posSchema = new Schema({
   },
   // POS configuration
   config: {
-    currency: { type: String, default: 'USD' },
+    currency: { type: String, default: 'INR' },
     taxRate: { type: Number, default: 0 },
     serviceChargeRate: { type: Number, default: 0 },
     receiptFooter: { type: String },

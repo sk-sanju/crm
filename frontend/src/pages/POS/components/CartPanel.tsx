@@ -233,7 +233,7 @@ const CartPanel: React.FC<CartPanelProps> = ({
               disabled={cart.length === 0}
               onClick={onUnsend}
             >
-              Unsend ticket (keep editing)
+              Recall KOT (keep editing)
             </Button>
           )}
           {onHold && (

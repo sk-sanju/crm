@@ -278,7 +278,7 @@ html
                 p.strong #{translate('Date')} :
                 p #{moment(model.date).format(dateFormat)}
               .col.col-9
-                p.strong #{translate('Expired Date')} :
+                p.strong #{translate('Expiry Date')} :
                 p #{moment(model.expiredDate).format(dateFormat)}
               .col.col-8 
                 p.strong #{translate('Number')} :
@@ -310,7 +310,7 @@ html
                 td.unit  #{moneyFormatter({amount:item.price})}
                 td.total #{moneyFormatter({amount:item.total})}
             tr
-              td(colspan='3') #{translate('SUB TOTAL')}
+              td(colspan='3') #{translate('SUBTOTAL')}
               td.total #{moneyFormatter({amount:model.subTotal})}
             tr
               td(colspan='3') #{translate('TAX')} #{model.taxRate} %

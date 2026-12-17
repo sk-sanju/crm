@@ -17,7 +17,7 @@ export const fields = {
   config: {
     type: 'object',
     fields: {
-      currency: { type: 'string', default: 'USD' },
+      currency: { type: 'string', default: 'INR' },
       taxRate: { type: 'number', label: 'Tax Rate (%)', default: 0 },
       serviceChargeRate: { type: 'number', label: 'Service Charge (%)', default: 0 },
       receiptFooter: { type: 'textarea' },

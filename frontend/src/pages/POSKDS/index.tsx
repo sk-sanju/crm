@@ -32,7 +32,7 @@ type Station = 'all' | 'kitchen' | 'barista' | 'counter';
 const STATION_LABEL: Record<string, string> = {
   all: 'All stations',
   kitchen: 'Production',
-  barista: '☕ Barista',
+  barista: '☕ Beverages',
   counter: '🧾 Counter',
 };
 
@@ -142,7 +142,7 @@ const KdsTicket: React.FC<{
         icon={<ThunderboltOutlined />}
         onClick={() => onBumpOrder(order)}
       >
-        Bump whole ticket
+        Complete KOT
       </Button>
     </Card>
   );
@@ -216,7 +216,7 @@ const POSKDS: React.FC = () => {
       const updated = await posApi.updateOrderStatus(id, order._id, { status, kitchenStatus: status });
       setOrders((prev) => prev.map((entry) => (entry._id === updated._id ? updated : entry)));
     } catch (error) {
-      notification.error({ message: 'Failed to update ticket', description: (error as Error).message });
+      notification.error({ message: 'Failed to update KOT', description: (error as Error).message });
     } finally {
       setBusyKey('');
     }
@@ -240,7 +240,7 @@ const POSKDS: React.FC = () => {
         }}
       >
         <Space size={10} wrap>
-          <Tooltip title="Back to register">
+          <Tooltip title="Back to counter">
             <Button type="text" style={{ color: '#fff' }} icon={<ArrowLeftOutlined />} onClick={() => navigate(`/pos/${id}`)} />
           </Tooltip>
           <Title level={4} style={{ color: '#fff', margin: 0 }}>
@@ -261,7 +261,10 @@ const POSKDS: React.FC = () => {
             ]}
           />
           <Text style={{ color: '#8aa0c7', fontSize: 12 }}>
-            Synced {lastSync.toLocaleTimeString()}
+            Synced{' '}
+            {lastSync
+              .toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })
+              .replace(/\b(am|pm)\b/i, (m) => m.toUpperCase())}
           </Text>
           <Button icon={<ReloadOutlined />} onClick={fetchOrders}>
             Refresh
@@ -271,11 +274,11 @@ const POSKDS: React.FC = () => {
 
       {loading ? (
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Spin size="large" tip="Loading tickets…" />
+          <Spin size="large" tip="Loading KOTs…" />
         </div>
       ) : orders.length === 0 ? (
         <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <Empty description="No active tickets. New orders will appear here automatically." />
+          <Empty description="No active KOTs. New orders will appear here automatically." />
         </div>
       ) : (
         <div style={{ flex: 1, overflow: 'auto', padding: 16 }}>
@@ -330,7 +333,7 @@ const POSKDS: React.FC = () => {
 
       {orders.length > 0 && (
         <div style={{ padding: '6px 16px', background: '#0b1b3a', color: '#5b6f96', fontSize: 12, borderTop: '1px solid #1d2f57' }}>
-          Tickets: {orders.length} · Ready: {orders.filter((o) => o.kitchenStatus === 'ready').length} · Oldest:{' '}
+          KOTs: {orders.length} · Ready: {orders.filter((o) => o.kitchenStatus === 'ready').length} · Oldest:{' '}
           {Math.max(...orders.map((o) => minutesSince(o.created)))}m
         </div>
       )}

@@ -2,7 +2,7 @@ import React from 'react';
 import { Button, Drawer, Empty, List, Popconfirm, Space, Tag, Typography } from 'antd';
 import { DeleteOutlined, PlayCircleOutlined } from '@ant-design/icons';
 import type { PosOrder } from '../types';
-import { formatMoney, orderTypeLabel } from '../utils';
+import { formatMoney, formatPosDateTime, orderTypeLabel } from '../utils';
 
 const { Text } = Typography;
 
@@ -17,7 +17,7 @@ interface HeldOrdersDrawerProps {
 
 const HeldOrdersDrawer: React.FC<HeldOrdersDrawerProps> = ({ open, orders, currency, onClose, onResume, onCancel }) => {
   return (
-    <Drawer title="Open tabs / held orders" placement="right" open={open} onClose={onClose} width={460}>
+    <Drawer title="Held orders" placement="right" open={open} onClose={onClose} width={460}>
       {orders.length === 0 ? (
         <Empty description="No held orders" />
       ) : (
@@ -47,7 +47,7 @@ const HeldOrdersDrawer: React.FC<HeldOrdersDrawerProps> = ({ open, orders, curre
                     <div>
                       {order.customer?.name || 'Walk-in'} · {(order.items || []).length} items
                     </div>
-                    <div>{order.created ? new Date(order.created).toLocaleString() : ''}</div>
+                    <div>{order.created ? formatPosDateTime(order.created) : ''}</div>
                   </div>
                 }
               />

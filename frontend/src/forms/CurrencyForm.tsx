@@ -23,7 +23,7 @@ export default function CurrencyForm({ isUpdateForm = false }: any) {
         rules={[
           {
             required: true,
-            message: 'Please input your surname!',
+            message: 'Please enter currency symbol!',
           },
         ]}
         style={{

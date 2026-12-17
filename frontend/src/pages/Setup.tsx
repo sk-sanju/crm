@@ -242,17 +242,17 @@ export default function Setup() {
             <Input />
           </Form.Item>
           <Form.Item name="timezone" label={translate('timezone')}>
-            <Input placeholder="UTC" />
+            <Input placeholder="Asia/Kolkata" />
           </Form.Item>
           <Form.Item name="language" label={translate('language')}>
             <Select
               options={[
-                { value: 'en_us', label: 'English (US)' },
+                { value: 'en_us', label: 'English (India)' },
               ]}
             />
           </Form.Item>
           <Form.Item name="currency" label={translate('currency_code')}>
-            <Input placeholder="USD" />
+            <Input placeholder="INR" />
           </Form.Item>
         </>
       )}

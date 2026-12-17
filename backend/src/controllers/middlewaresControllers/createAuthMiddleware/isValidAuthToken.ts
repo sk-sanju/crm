@@ -23,7 +23,7 @@ const isValidAuthToken = async (
       return res.status(401).json({
         success: false,
         result: null,
-        message: 'No authentication token, authorization denied.',
+        message: 'No authentication token, authorisation denied.',
         jwtExpired: true,
       });
 
@@ -33,7 +33,7 @@ const isValidAuthToken = async (
       return res.status(401).json({
         success: false,
         result: null,
-        message: 'Token verification failed, authorization denied.',
+        message: 'Token verification failed, authorisation denied.',
         jwtExpired: true,
       });
 
@@ -46,7 +46,7 @@ const isValidAuthToken = async (
       return res.status(401).json({
         success: false,
         result: null,
-        message: "User doens't Exist, authorization denied.",
+        message: "User doesn't exist, authorisation denied.",
         jwtExpired: true,
       });
 
@@ -56,7 +56,7 @@ const isValidAuthToken = async (
       return res.status(401).json({
         success: false,
         result: null,
-        message: 'User is already logout try to login, authorization denied.',
+        message: 'User is already logged out, please log in again. Authorisation denied.',
         jwtExpired: true,
       });
     else {

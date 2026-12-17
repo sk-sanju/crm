@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Row, Col, Card, Statistic, Spin, Alert, Typography, Tabs, Button, Empty, Tag, Divider } from 'antd';
 import {
-  DollarOutlined,
+  WalletOutlined,
   FileTextOutlined,
   ShoppingCartOutlined,
   UserOutlined,
@@ -19,6 +19,7 @@ import {
 } from '@ant-design/icons';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from 'recharts';
 import { request } from '@/request';
+import { formatDate, formatDatetime } from '@/utils/helpers';
 import useLanguage from '@/locale/useLanguage';
 import { useSelector } from 'react-redux';
 import { selectAuth } from '@/redux/auth/selectors';
@@ -78,9 +79,11 @@ const Dashboard = () => {
   const moneyFormat = useSelector(selectMoneyFormat);
   const rawCurrency = moneyFormat?.default_currency_code;
   const currency =
-    typeof rawCurrency === 'string' && rawCurrency.trim() && rawCurrency !== 'NA'
-      ? rawCurrency.trim()
-      : 'USD';
+    moneyFormat?.currency_symbol === '₹'
+      ? 'INR'
+      : typeof rawCurrency === 'string' && rawCurrency.trim() && rawCurrency !== 'NA'
+        ? rawCurrency.trim()
+        : 'INR';
 
   const [data, setData] = useState<DashboardData | null>(null);
   const [revenueChart, setRevenueChart] = useState<{ labels: string[]; data: number[] }>({ labels: [], data: [] });
@@ -94,15 +97,16 @@ const Dashboard = () => {
 
   const formatCurrency = (amount: number) => {
     const safeAmount = Number(amount) || 0;
+    const locale = currency === 'INR' ? 'en-IN' : 'en-GB';
     try {
-      return new Intl.NumberFormat('en-US', { style: 'currency', currency }).format(safeAmount);
+      return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(safeAmount);
     } catch {
-      return `$${safeAmount.toFixed(2)}`;
+      return `₹${safeAmount.toFixed(2)}`;
     }
   };
 
   const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(Number(num) || 0);
+    return new Intl.NumberFormat('en-IN').format(Number(num) || 0);
   };
 
   const fetchDashboardData = async () => {
@@ -162,7 +166,7 @@ const Dashboard = () => {
     {
       title: translate('revenue_this_month'),
       value: formatCurrency(data.revenue.thisMonth),
-      icon: <DollarOutlined style={{ color: '#52c41a', fontSize: 18 }} />,
+      icon: <WalletOutlined style={{ color: '#52c41a', fontSize: 18 }} />,
       iconBg: '#f6ffed',
       change: data.revenue.changePercent >= 0 ? `+${data.revenue.changePercent}%` : `${data.revenue.changePercent}%`,
       changeIcon: data.revenue.changePercent >= 0 ? <UpOutlined /> : <DownOutlined />,
@@ -398,7 +402,7 @@ const Dashboard = () => {
               <Card
                 title={
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <DollarOutlined /> {translate('inventory_valuation')}
+                    <WalletOutlined /> {translate('inventory_valuation')}
                   </span>
                 }
                 style={{ borderRadius: 10, border: '1px solid #edf0f5', height: '100%' }}
@@ -511,7 +515,7 @@ const Dashboard = () => {
                         </div>
                         <div style={{ textAlign: 'right', minWidth: 96, flexShrink: 0 }}>
                           <Text type="secondary" style={{ fontSize: 11 }}>
-                            {customer.lastOrder ? new Date(customer.lastOrder).toLocaleDateString() : '-'}
+                            {customer.lastOrder ? formatDate(customer.lastOrder) : '-'}
                           </Text>
                         </div>
                       </div>
@@ -553,7 +557,7 @@ const Dashboard = () => {
                           <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             #{invoice.number} - {invoice.client?.name || translate('unknown')}
                           </div>
-                          <Text type="secondary" style={{ fontSize: 12 }}>{new Date(invoice.created).toLocaleString()}</Text>
+                          <Text type="secondary" style={{ fontSize: 12 }}>{formatDatetime(invoice.created)}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'right', flexShrink: 0 }}>
                           <span style={{ fontWeight: 600, color: '#22075e' }}>{formatCurrency(invoice.total)}</span>
@@ -590,7 +594,7 @@ const Dashboard = () => {
                           <div style={{ fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                             {payment.number} - {payment.client?.name || translate('unknown')}
                           </div>
-                          <Text type="secondary" style={{ fontSize: 12 }}>{new Date(payment.created).toLocaleString()}</Text>
+                          <Text type="secondary" style={{ fontSize: 12 }}>{formatDatetime(payment.created)}</Text>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 8, textAlign: 'right', flexShrink: 0 }}>
                           <span style={{ fontWeight: 600, color: '#52c41a' }}>{formatCurrency(payment.amount)}</span>

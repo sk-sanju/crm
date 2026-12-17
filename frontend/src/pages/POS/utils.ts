@@ -1,14 +1,62 @@
 import type { CartItem, CartModifier } from './types';
 
-export function formatMoney(amount: number, currency = 'USD'): string {
+export interface PosMoneySettings {
+  default_currency_code?: string;
+  currency_symbol?: string;
+}
+
+export function resolvePosCurrency(posCurrency?: string, moneyFormat?: PosMoneySettings | null): string {
+  const settingsCode =
+    typeof moneyFormat?.default_currency_code === 'string' &&
+    moneyFormat.default_currency_code.trim() &&
+    moneyFormat.default_currency_code !== 'NA'
+      ? moneyFormat.default_currency_code.trim().toUpperCase()
+      : '';
+
+  if (moneyFormat?.currency_symbol === '₹' || settingsCode === 'INR') {
+    return 'INR';
+  }
+  if (settingsCode && settingsCode !== 'USD') {
+    return settingsCode;
+  }
+
+  const cleanPosCurrency = typeof posCurrency === 'string' ? posCurrency.trim().toUpperCase() : '';
+  if (cleanPosCurrency && cleanPosCurrency !== 'USD') {
+    return cleanPosCurrency;
+  }
+
+  return 'INR';
+}
+
+export function formatMoney(amount: number, currency = 'INR'): string {
+  const code = (currency || 'INR').trim().toUpperCase();
+  const locale = code === 'INR' ? 'en-IN' : 'en-GB';
   try {
-    return new Intl.NumberFormat('en-US', {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
-      currency: currency || 'USD',
+      currency: code,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(Number(amount) || 0);
   } catch {
-    return `${(Number(amount) || 0).toFixed(2)} ${currency}`;
+    return `${(Number(amount) || 0).toFixed(2)} ${code}`;
   }
+}
+
+export function formatPosDateTime(value?: string | number | Date): string {
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return '—';
+  return date
+    .toLocaleString('en-IN', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    })
+    .replace(/\b(am|pm)\b/i, (meridiem) => meridiem.toUpperCase());
 }
 
 export function round2(value: number): number {

@@ -50,7 +50,7 @@ const ForgetPassword = () => {
     );
   };
   if (!isSuccess) {
-    return <AuthModule authContent={<FormContainer />} AUTH_TITLE="Forget Password" />;
+    return <AuthModule authContent={<FormContainer />} AUTH_TITLE="Forgot Password" />;
   } else {
     return (
       <Result

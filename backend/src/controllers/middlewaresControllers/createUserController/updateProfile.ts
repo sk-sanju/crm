@@ -26,7 +26,7 @@ const updateProfile = async (userModel: string, req: Request, res: Response) => 
     return res.status(403).json({
       success: false,
       result: null,
-      message: "you couldn't update demo informations",
+      message: "you couldn't update demo information",
     });
   }
 

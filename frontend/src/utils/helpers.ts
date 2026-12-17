@@ -103,7 +103,14 @@ export const isDate = function ({ date, format = 'YYYY-MM-DD' }: any) {
  Format Datetime to display admin
 */
 export function formatDatetime(param: any) {
-  let time = new Date(param).toLocaleTimeString();
+  const time = new Date(param)
+    .toLocaleTimeString('en-IN', {
+      hour: 'numeric',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    })
+    .replace(/\b(am|pm)\b/i, (meridiem) => meridiem.toUpperCase());
   return formatDate(param) + ' ' + time;
 }
 

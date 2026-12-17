@@ -157,7 +157,7 @@ function sampleCatalog(type: string) {
       products: [
         { name: 'Margherita', sku: 'PIZ-001', description: 'Classic tomato, mozzarella, basil', categoryIndex: 0, price: 12.99, costPrice: 4.5, stockQuantity: 50, minStock: 10, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 15 },
         { name: 'Pepperoni', sku: 'PIZ-002', description: 'Pepperoni, mozzarella, tomato sauce', categoryIndex: 0, price: 14.99, costPrice: 5.0, stockQuantity: 50, minStock: 10, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 15 },
-        { name: 'BBQ Chicken', sku: 'PIZ-003', description: 'BBQ sauce, chicken, red onions, cilantro', categoryIndex: 0, price: 16.99, costPrice: 6.0, stockQuantity: 30, minStock: 8, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 18 },
+        { name: 'BBQ Chicken', sku: 'PIZ-003', description: 'BBQ sauce, chicken, red onions, coriander', categoryIndex: 0, price: 16.99, costPrice: 6.0, stockQuantity: 30, minStock: 8, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 18 },
         { name: 'Vegetarian', sku: 'PIZ-004', description: 'Bell peppers, mushrooms, olives, onions', categoryIndex: 0, price: 15.99, costPrice: 5.5, stockQuantity: 40, minStock: 10, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 16 },
         { name: 'Meat Lovers', sku: 'PIZ-005', description: 'Pepperoni, sausage, bacon, ham', categoryIndex: 0, price: 17.99, costPrice: 6.5, stockQuantity: 30, minStock: 8, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 18 },
         { name: 'Garlic Bread', sku: 'SID-001', description: 'Toasted bread with garlic butter', categoryIndex: 1, price: 4.99, costPrice: 1.5, stockQuantity: 100, minStock: 20, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 8 },
@@ -199,7 +199,7 @@ function sampleCatalog(type: string) {
       { name: 'Cinnamon Roll', sku: 'PAS-003', description: 'Warm cinnamon roll with icing', categoryIndex: 3, price: 4.5, costPrice: 1.3, stockQuantity: 30, minStock: 8, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 1 },
       { name: 'Blueberry Muffin', sku: 'PAS-004', description: 'Fresh blueberry muffin', categoryIndex: 3, price: 3.75, costPrice: 1.1, stockQuantity: 40, minStock: 10, unit: 'pcs', trackStock: true, station: 'kitchen', prepTime: 1 },
       { name: 'Extra Shot', sku: 'ADD-001', description: 'Additional espresso shot', categoryIndex: 4, price: 0.75, costPrice: 0.15, stockQuantity: 1000, minStock: 200, unit: 'pcs', trackStock: false, station: 'barista', prepTime: 1 },
-      { name: 'Syrup (Vanilla/Caramel/Hazelnut)', sku: 'ADD-002', description: 'Flavored syrup pump', categoryIndex: 4, price: 0.5, costPrice: 0.1, stockQuantity: 1000, minStock: 200, unit: 'pcs', trackStock: false, station: 'barista', prepTime: 1 },
+      { name: 'Syrup (Vanilla/Caramel/Hazelnut)', sku: 'ADD-002', description: 'Flavoured syrup pump', categoryIndex: 4, price: 0.5, costPrice: 0.1, stockQuantity: 1000, minStock: 200, unit: 'pcs', trackStock: false, station: 'barista', prepTime: 1 },
       { name: 'Oat Milk', sku: 'ADD-003', description: 'Oat milk alternative', categoryIndex: 4, price: 0.75, costPrice: 0.2, stockQuantity: 200, minStock: 50, unit: 'pcs', trackStock: true, station: 'barista', prepTime: 1 },
       { name: 'Almond Milk', sku: 'ADD-004', description: 'Almond milk alternative', categoryIndex: 4, price: 0.75, costPrice: 0.2, stockQuantity: 200, minStock: 50, unit: 'pcs', trackStock: true, station: 'barista', prepTime: 1 },
     ],
@@ -346,7 +346,7 @@ function modelController() {
         pos.type = type;
         pos.config = {
           ...(pos.config?.toObject ? pos.config.toObject() : pos.config),
-          currency: 'USD',
+          currency: 'INR',
           taxRate: 8.5,
           serviceChargeRate: 0,
           receiptFooter: type === 'pizza' ? 'Thank you for choosing Pizza Palace!' : 'Thank you for visiting Coffee Corner!',
@@ -362,7 +362,7 @@ function modelController() {
           name: type === 'pizza' ? 'Pizza Palace POS' : 'Coffee Corner POS',
           type,
           config: {
-            currency: 'USD',
+            currency: 'INR',
             taxRate: 8.5,
             serviceChargeRate: 0,
             receiptFooter: type === 'pizza' ? 'Thank you for choosing Pizza Palace!' : 'Thank you for visiting Coffee Corner!',
@@ -436,14 +436,14 @@ function modelController() {
       return res.status(200).json({
         success: true,
         result: { pos, categories, products: products.length },
-        message: `${type === 'pizza' ? 'Pizza Palace' : 'Coffee Corner'} POS initialized with sample data`,
+        message: `${type === 'pizza' ? 'Pizza Palace' : 'Coffee Corner'} POS initialised with sample data`,
       });
     } catch (error: unknown) {
       const err = error as { message?: string };
       return res.status(500).json({
         success: false,
         result: null,
-        message: err?.message || 'Failed to initialize POS sample data',
+        message: err?.message || 'Failed to initialise POS sample data',
       });
     }
   };
@@ -501,7 +501,7 @@ function modelController() {
     if (uncategorizedProducts.length > 0) {
       menu.push({
         _id: '__uncategorized__',
-        name: 'Uncategorized',
+        name: 'Uncategorised',
         color: '#595959',
         icon: '📦',
         products: uncategorizedProducts,
@@ -565,7 +565,7 @@ function modelController() {
       },
       items,
       ...totals,
-      currency: pos.config?.currency || 'USD',
+      currency: pos.config?.currency || 'INR',
       status,
       kitchenStatus: status === 'preparing' ? 'in_progress' : 'pending',
       shift: openShift?._id,
@@ -1079,7 +1079,7 @@ function modelController() {
         subTotal: totals.subTotal,
         taxTotal: totals.taxTotal,
         total: totals.total,
-        currency: pos.config?.currency || 'USD',
+        currency: pos.config?.currency || 'INR',
         discount: totals.discount,
         status: 'sent',
         notes: `POS Sale (${orderType})${notes ? ': ' + notes : ''}${totals.tip > 0 ? ` (Tip: ${totals.tip})` : ''}`,
@@ -1130,7 +1130,7 @@ function modelController() {
           invoice: invoice._id,
           date: new Date(),
           amount: line.amount,
-          currency: pos.config?.currency || 'USD',
+          currency: pos.config?.currency || 'INR',
           ref: line.ref || '',
           description: `POS ${line.method} payment`,
         }).save();
@@ -1165,7 +1165,7 @@ function modelController() {
           customer: { _id: client?._id, name: customerName || client?.name || 'Guest', phone: customerPhone || client?.phone || '' },
           items,
           ...totals,
-          currency: pos.config?.currency || 'USD',
+          currency: pos.config?.currency || 'INR',
           status: 'completed',
           kitchenStatus: 'served',
           payments,
@@ -1185,7 +1185,7 @@ function modelController() {
         order.paymentStatus = finalPaymentStatus;
         order.invoice = invoice._id;
         Object.assign(order, totals);
-        order.currency = pos.config?.currency || 'USD';
+        order.currency = pos.config?.currency || 'INR';
         order.updated = new Date();
         await order.save();
       }

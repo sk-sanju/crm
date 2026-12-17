@@ -22,7 +22,7 @@ import {
   ShopOutlined,
 } from '@ant-design/icons';
 import type { PosOrder } from '../types';
-import { formatMoney, orderTypeLabel } from '../utils';
+import { formatMoney, formatPosDateTime, orderTypeLabel } from '../utils';
 
 const { Text } = Typography;
 
@@ -138,7 +138,7 @@ const PreviousOrdersDrawer: React.FC<PreviousOrdersDrawerProps> = ({
               {order.customer?.name || 'Walk-in'}
               {order.customer?.phone ? ` · ${order.customer.phone}` : ''}
               {' · '}
-              {order.created ? new Date(order.created).toLocaleString() : '—'}
+              {order.created ? formatPosDateTime(order.created) : '—'}
               {' · '}
               {timeAgo(order.created)}
             </div>
@@ -270,7 +270,7 @@ const PreviousOrdersDrawer: React.FC<PreviousOrdersDrawerProps> = ({
                           <div style={{ fontSize: 22, fontWeight: 700, color: '#111' }}>{formatMoney(totalSales, currency)}</div>
                         </div>
                         <div>
-                          <div style={{ fontSize: 12, color: '#8c8c8c' }}>Avg. ticket</div>
+                          <div style={{ fontSize: 12, color: '#8c8c8c' }}>Avg. bill</div>
                           <div style={{ fontSize: 22, fontWeight: 700, color: '#111' }}>{formatMoney(avgTicket, currency)}</div>
                         </div>
                       </div>

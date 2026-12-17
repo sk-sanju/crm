@@ -112,7 +112,7 @@ const posOrderSchema = new Schema({
   discount: { type: Number, default: 0 },
   tip: { type: Number, default: 0 },
   total: { type: Number, default: 0 },
-  currency: { type: String, default: 'USD' },
+  currency: { type: String, default: 'INR' },
 
   payments: { type: [paymentLineSchema], default: [] },
   paidTotal: { type: Number, default: 0 },

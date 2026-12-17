@@ -1,5 +1,16 @@
 module.exports.currencyList = [
   {
+    currency_symbol: '₹',
+    currency_position: 'before',
+    decimal_sep: '.',
+    thousand_sep: ',',
+    cent_precision: 2,
+    zero_format: true,
+    currency_name: 'Indian Rupee',
+    currency_code: 'INR',
+    enabled: true,
+  },
+  {
     currency_symbol: '$',
     currency_position: 'before',
     decimal_sep: '.',

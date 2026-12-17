@@ -19,7 +19,7 @@ const resetPassword = async (req: Request, res: Response, { userModel }: { userM
     return res.status(409).json({
       success: false,
       result: null,
-      message: 'Your account is disabled, contact your account adminstrator',
+      message: 'Your account is disabled, contact your account administrator',
     });
 
   if (!databasePassword || !user)

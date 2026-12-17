@@ -196,7 +196,7 @@ const dashboardController = {
       for (let i = months - 1; i >= 0; i--) {
         const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
         const nextMonth = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
-        const label = date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+        const label = date.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
         labels.push(label);
 
         const result = await pool.query(
@@ -360,7 +360,7 @@ const dashboardController = {
         totalCostValue += costValue;
         totalRetailValue += retailValue;
 
-        const catName = product.category?.name || 'Uncategorized';
+        const catName = product.category?.name || 'Uncategorised';
         if (!byCategory[catName]) {
           byCategory[catName] = { costValue: 0, retailValue: 0, count: 0 };
         }
@@ -392,7 +392,7 @@ const dashboardController = {
             price: p.price,
             costValue: (p.stockQuantity || 0) * (p.costPrice || 0),
             retailValue: (p.stockQuantity || 0) * (p.price || 0),
-            category: p.category?.name || 'Uncategorized',
+            category: p.category?.name || 'Uncategorised',
           })),
         },
         message: 'Inventory valuation retrieved',

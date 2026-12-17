@@ -1,7 +1,7 @@
 import {
   SettingOutlined,
   CreditCardOutlined,
-  DollarOutlined,
+  WalletOutlined,
   FileImageOutlined,
   TrophyOutlined,
   PercentageOutlined,
@@ -44,7 +44,7 @@ export default function Settings() {
     {
       key: 'currency_settings',
       label: translate('Currency Settings'),
-      icon: <DollarOutlined />,
+      icon: <WalletOutlined />,
       children: <MoneyFormatSettings />,
     },
     {

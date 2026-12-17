@@ -18,11 +18,11 @@ import {
 import {
   BankOutlined,
   CreditCardOutlined,
-  DollarOutlined,
   MobileOutlined,
   SearchOutlined,
   SplitCellsOutlined,
   StarOutlined,
+  WalletOutlined,
 } from '@ant-design/icons';
 import type { CartItem, MediaKind, PosLoyalty, PosTable, SalePaymentLine } from '../types';
 import type { CartTotals } from '../utils';
@@ -64,9 +64,9 @@ interface CheckoutDrawerProps {
 }
 
 const PAYMENT_METHODS = [
-  { value: 'cash', label: 'Cash', icon: <DollarOutlined /> },
+  { value: 'cash', label: 'Cash', icon: <WalletOutlined /> },
   { value: 'card', label: 'Card', icon: <CreditCardOutlined /> },
-  { value: 'mobile', label: 'Mobile / QR', icon: <MobileOutlined /> },
+  { value: 'mobile', label: 'UPI / Mobile', icon: <MobileOutlined /> },
   { value: 'other', label: 'Other', icon: <BankOutlined /> },
 ];
 
@@ -132,9 +132,10 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
 
   const quickTenders = useMemo(() => {
     const total = totals.total;
-    const candidates = [total, Math.ceil(total / 5) * 5, Math.ceil(total / 10) * 10, Math.ceil(total / 20) * 20, Math.ceil(total / 50) * 50];
+    const steps = currency.toUpperCase() === 'INR' ? [10, 50, 100, 500] : [5, 10, 20, 50];
+    const candidates = [total, ...steps.map((step) => Math.ceil(total / step) * step)];
     return Array.from(new Set(candidates.map((v) => Math.round(v * 100) / 100)));
-  }, [totals.total]);
+  }, [totals.total, currency]);
 
   const canConfirm = useMemo(() => {
     if (cart.length === 0) return false;
@@ -230,7 +231,7 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
             </div>
             {loyalty.favoriteItems && loyalty.favoriteItems.length > 0 && (
               <div style={{ fontSize: 11, color: '#8c8c8c', marginTop: 4 }}>
-                Usuals: {loyalty.favoriteItems.slice(0, 4).join(', ')}
+                Favourites: {loyalty.favoriteItems.slice(0, 4).join(', ')}
               </div>
             )}
           </div>
@@ -358,7 +359,7 @@ const CheckoutDrawer: React.FC<CheckoutDrawerProps> = ({
 
             {method === 'cash' && (
               <div style={{ marginTop: 12 }}>
-                <Text strong>Cash tendered</Text>
+                <Text strong>Cash received</Text>
                 <InputNumber
                   min={0}
                   value={cashTendered}

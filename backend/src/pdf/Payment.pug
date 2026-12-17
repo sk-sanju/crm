@@ -277,13 +277,13 @@ html
           .space  
         .left.col-12
             h1.invoice
-              | #{translate('Payment Reciept')} 
+              | #{translate('Payment Receipt')} 
             div 
               .col.col-8
                 p.strong #{translate('Date')} :
                 p #{moment(model.date).format(dateFormat)}
               .col.col-9 
-                p.strong #{translate('Reciept Number')}:
+                p.strong #{translate('Receipt Number')}:
                 p # #{model.number}/#{model.year || ""} 
               
         .right.col-10
@@ -305,7 +305,7 @@ html
       .col.col-24
           .space     
       footer.footer-invoice
-        //- | This Payment Reciept was created on a computer and is valid without the signature and seal.
+        //- | This Payment Receipt was created on a computer and is valid without the signature and seal.
           
 
    

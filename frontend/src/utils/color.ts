@@ -495,7 +495,7 @@ const color = [
   },
   {
     value: 'lightgray',
-    label: 'LightGray',
+    label: 'LightGrey',
     color: '#D3D3D3',
   },
   {
@@ -505,32 +505,32 @@ const color = [
   },
   {
     value: 'darkgray',
-    label: 'DarkGray',
+    label: 'DarkGrey',
     color: '#A9A9A9',
   },
   {
     value: 'gray',
-    label: 'Gray',
+    label: 'Grey',
     color: '#808080',
   },
   {
     value: 'dimgray',
-    label: 'DimGray',
+    label: 'DimGrey',
     color: '#696969',
   },
   {
     value: 'lightslategray',
-    label: 'LightSlateGray',
+    label: 'LightSlateGrey',
     color: '#778899',
   },
   {
     value: 'slategray',
-    label: 'SlateGray',
+    label: 'SlateGrey',
     color: '#708090',
   },
   {
     value: 'darkslategray',
-    label: 'DarkSlateGray',
+    label: 'DarkSlateGrey',
     color: '#2F4F4F',
   },
   {

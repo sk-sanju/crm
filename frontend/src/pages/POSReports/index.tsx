@@ -17,11 +17,11 @@ import {
 } from 'antd';
 import {
   ArrowLeftOutlined,
-  DollarOutlined,
   ReloadOutlined,
   RiseOutlined,
   ShoppingOutlined,
   TrophyOutlined,
+  WalletOutlined,
 } from '@ant-design/icons';
 import { DatePicker } from 'antd';
 import dayjs, { type Dayjs } from 'dayjs';
@@ -40,7 +40,9 @@ import {
 } from 'recharts';
 import type { PosAnalytics } from '@/pages/POS/types';
 import { posApi } from '@/pages/POS/posApi';
-import { formatMoney } from '@/pages/POS/utils';
+import { useSelector } from 'react-redux';
+import { selectMoneyFormat } from '@/redux/settings/selectors';
+import { formatMoney, resolvePosCurrency } from '@/pages/POS/utils';
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -75,7 +77,9 @@ const POSReports: React.FC = () => {
   const [rangeKey, setRangeKey] = useState<RangeKey>('today');
   const [customRange, setCustomRange] = useState<[Dayjs, Dayjs] | null>([dayjs().subtract(6, 'day'), dayjs()]);
   const [analytics, setAnalytics] = useState<PosAnalytics | null>(null);
-  const [currency, setCurrency] = useState('USD');
+  const moneyFormat = useSelector(selectMoneyFormat);
+  const [posCurrency, setPosCurrency] = useState<string | undefined>();
+  const currency = resolvePosCurrency(posCurrency, moneyFormat);
   const [loading, setLoading] = useState(true);
 
   const fetchAnalytics = useCallback(async () => {
@@ -100,7 +104,7 @@ const POSReports: React.FC = () => {
     if (!id) return;
     posApi
       .getMenu(id)
-      .then((data) => setCurrency(data.pos?.config?.currency || 'USD'))
+      .then((data) => setPosCurrency(data.pos?.config?.currency))
       .catch(() => undefined);
   }, [id]);
 
@@ -140,7 +144,7 @@ const POSReports: React.FC = () => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <Space>
           <Button icon={<ArrowLeftOutlined />} onClick={() => navigate(`/pos/${id}`)}>
-            Register
+            POS Counter
           </Button>
           <Title level={3} style={{ margin: 0 }}>
             Sales Reports
@@ -185,7 +189,7 @@ const POSReports: React.FC = () => {
                 <Statistic
                   title="Total sales"
                   value={analytics.totalSales}
-                  prefix={<DollarOutlined />}
+                  prefix={<WalletOutlined />}
                   formatter={(value) => formatMoney(Number(value), currency)}
                 />
               </Card>
@@ -198,7 +202,7 @@ const POSReports: React.FC = () => {
             <Col xs={12} md={6}>
               <Card style={{ borderRadius: 12 }}>
                 <Statistic
-                  title="Average ticket"
+                  title="Average bill"
                   value={analytics.averageTicket}
                   prefix={<RiseOutlined />}
                   formatter={(value) => formatMoney(Number(value), currency)}
@@ -315,7 +319,7 @@ const POSReports: React.FC = () => {
           <div style={{ marginTop: 16 }}>
             <Text type="secondary" style={{ fontSize: 12 }}>
               Showing {analytics.orderCount} completed orders. Cash {formatMoney(analytics.byPayment.cash || 0, currency)} · Card{' '}
-              {formatMoney(analytics.byPayment.card || 0, currency)} · Mobile {formatMoney(analytics.byPayment.mobile || 0, currency)}.
+              {formatMoney(analytics.byPayment.card || 0, currency)} · UPI / Mobile {formatMoney(analytics.byPayment.mobile || 0, currency)}.
             </Text>
           </div>
         </>

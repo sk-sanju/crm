@@ -37,7 +37,9 @@ import type { CartItem, CartModifier, PosCategory, PosEntity, PosLoyalty, PosOrd
 import { posApi, posOffline } from './posApi';
 import { request } from '@/request';
 import { usePosMedia } from './usePosMedia';
-import { cartCount, computeTotals, formatMoney, modifierKey, orderTypeLabel, round2 } from './utils';
+import { useSelector } from 'react-redux';
+import { selectMoneyFormat } from '@/redux/settings/selectors';
+import { cartCount, computeTotals, formatMoney, modifierKey, orderTypeLabel, resolvePosCurrency, round2 } from './utils';
 import CatalogPane from './components/CatalogPane';
 import ModifierModal from './components/ModifierModal';
 import CartPanel from './components/CartPanel';
@@ -104,7 +106,8 @@ const POS: React.FC = () => {
 
   const ticketLocked = Boolean(activeOrderId);
 
-  const currency = pos?.config?.currency || 'USD';
+  const moneyFormat = useSelector(selectMoneyFormat);
+  const currency = resolvePosCurrency(pos?.config?.currency, moneyFormat);
   const taxRate = Number(pos?.config?.taxRate) || 0;
   const serviceChargeRate = Number(pos?.config?.serviceChargeRate) || 0;
 
@@ -281,7 +284,7 @@ const POS: React.FC = () => {
         discount,
         notes,
       });
-      notification.success({ message: 'Order parked. You can resume it from open tabs.' });
+      notification.success({ message: 'Order put on hold. You can resume it from held orders.' });
       clearCart();
       setTabletCartOpen(false);
       fetchData();
@@ -298,10 +301,10 @@ const POS: React.FC = () => {
     try {
       await posApi.updateOrderStatus(id, activeOrderId, { status: 'held', kitchenStatus: 'pending' });
       setActiveOrderId(undefined);
-      notification.success({ message: 'Ticket returned to cart' });
+      notification.success({ message: 'KOT returned to bill' });
       fetchData();
     } catch (error) {
-      notification.error({ message: 'Failed to unsend ticket', description: (error as Error).message });
+      notification.error({ message: 'Failed to recall KOT', description: (error as Error).message });
     } finally {
       setProcessing(false);
     }
@@ -589,7 +592,7 @@ const POS: React.FC = () => {
     try {
       const shift = await posApi.openShift(id, openingFloat);
       setOpenShift(shift);
-      notification.success({ message: 'Shift opened' });
+      notification.success({ message: 'Shift started' });
       setShiftOpen(false);
     } catch (error) {
       notification.error({ message: 'Failed to open shift', description: (error as Error).message });
@@ -606,13 +609,13 @@ const POS: React.FC = () => {
       setOpenShift(null);
       setShiftOpen(false);
       Modal.success({
-        title: 'Shift closed',
+        title: 'Shift closed & cash tallied',
         content: (
           <div>
             <div>Total sales: {formatMoney(shift.totalSales || 0, currency)}</div>
             <div>Cash: {formatMoney(shift.cashSales || 0, currency)}</div>
             <div>Card: {formatMoney(shift.cardSales || 0, currency)}</div>
-            <div>Difference: {formatMoney(shift.difference || 0, currency)}</div>
+            <div>Cash difference: {formatMoney(shift.difference || 0, currency)}</div>
           </div>
         ),
       });
@@ -631,7 +634,7 @@ const POS: React.FC = () => {
       notification.success({ message: 'Sample menu created' });
       fetchData();
     } catch (error) {
-      notification.error({ message: 'Failed to initialize', description: (error as Error).message });
+      notification.error({ message: 'Failed to initialise', description: (error as Error).message });
     } finally {
       setProcessing(false);
     }
@@ -691,7 +694,7 @@ const POS: React.FC = () => {
           <Title level={3} style={{ marginTop: 0 }}>
             {pos.name} is empty
           </Title>
-          <Text type="secondary">Initialize a sample menu to start selling, or add products under Products.</Text>
+          <Text type="secondary">Initialise a sample menu to start selling, or add products under Products.</Text>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginTop: 20 }}>
             <Button type="primary" size="large" icon={<CoffeeOutlined />} loading={processing} onClick={() => initialize('coffee_shop')}>
               ☕ Coffee shop menu
@@ -757,7 +760,7 @@ const POS: React.FC = () => {
             {tableLabel || 'Table'}
           </Button>
         )}
-        <Tooltip title="Open tabs / held orders">
+        <Tooltip title="Held orders">
           <Badge count={heldOrders.length} size="small">
             <Button
               icon={<PauseCircleOutlined />}
@@ -779,7 +782,7 @@ const POS: React.FC = () => {
             </Button>
           </Badge>
         </Tooltip>
-        <Tooltip title="Cash drawer & shift">
+        <Tooltip title="Cash counter & shift">
           <Badge dot={!openShift} color="red">
             <Button
               icon={<ClockCircleOutlined />}
@@ -790,7 +793,7 @@ const POS: React.FC = () => {
             </Button>
           </Badge>
         </Tooltip>
-        <Tooltip title="Kitchen display">
+        <Tooltip title="KOT / Kitchen display">
           <Button
             icon={<ThunderboltOutlined />}
             onClick={() => navigate(`/pos/${id}/kds`)}

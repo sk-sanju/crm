@@ -114,7 +114,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, categoryIcon, curren
           </span>
           {outOfStock ? (
             <Tag color="red" style={{ marginInlineEnd: 0 }}>
-              86'd
+              Out of stock
             </Tag>
           ) : hasModifiers ? (
             <Tag color="blue" style={{ marginInlineEnd: 0 }}>

@@ -46,7 +46,7 @@ const login = async (req: Request, res: Response, { userModel }: { userModel: st
     return res.status(409).json({
       success: false,
       result: null,
-      message: 'Your account is disabled, contact your account adminstrator',
+      message: 'Your account is disabled, contact your account administrator',
     });
 
   //  authUser if your has correct password
