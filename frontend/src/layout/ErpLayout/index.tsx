@@ -15,6 +15,7 @@ export default function ErpLayout({ children }: any) {
           width: '100%',
           maxWidth: '100%',
           minHeight: '600px',
+          display: 'flow-root',
         }}
       >
         {children}

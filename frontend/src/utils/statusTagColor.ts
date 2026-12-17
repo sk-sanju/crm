@@ -39,8 +39,15 @@ const colors = [
   { value: 'free', label: 'free', color: 'green', icon: '💡' },
 ];
 
-const statusTagColorList = (tags: any = []) => {
-  const list: any[] = [];
+export type StatusTagInfo = {
+  value: any;
+  label: any;
+  color?: string;
+  icon?: string;
+};
+
+const statusTagColorList = (tags: any = []): StatusTagInfo[] => {
+  const list: StatusTagInfo[] = [];
 
   tags.map((x: any) => {
     const element = colors.find((obj: any) => obj?.value?.toLowerCase() === x?.toLowerCase());
@@ -50,7 +57,7 @@ const statusTagColorList = (tags: any = []) => {
   return list;
 };
 
-const tagColor = (status: any) => {
+const tagColor = (status: any): StatusTagInfo => {
   const element = colors.find((obj: any) => obj?.value?.toLowerCase() === status?.toLowerCase());
   if (element) return element;
   else return { value: status, label: status };

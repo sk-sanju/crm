@@ -4,6 +4,7 @@ import {
   DollarOutlined,
   FileImageOutlined,
   TrophyOutlined,
+  PercentageOutlined,
 } from '@ant-design/icons';
 
 import TabsContent from '@/components/TabsContent/TabsContent';
@@ -13,6 +14,7 @@ import GeneralSettings from './GeneralSettings';
 import CompanySettings from './CompanySettings';
 import FinanceSettings from './FinanceSettings';
 import MoneyFormatSettings from './MoneyFormatSettings';
+import TaxSettings from './TaxSettings';
 
 import useLanguage from '@/locale/useLanguage';
 import { useParams } from 'react-router-dom';
@@ -50,6 +52,12 @@ export default function Settings() {
       label: translate('Finance Settings'),
       icon: <CreditCardOutlined />,
       children: <FinanceSettings />,
+    },
+    {
+      key: 'tax_settings',
+      label: translate('Tax Settings'),
+      icon: <PercentageOutlined />,
+      children: <TaxSettings />,
     },
   ];
 

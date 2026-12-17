@@ -53,7 +53,9 @@ function LoadQuoteForm({ subTotal = 0, current = null, form }: any) {
   const addField: any = useRef(false);
 
   useEffect(() => {
-    addField.current.click();
+    if (!current && addField.current) {
+      addField.current.click();
+    }
   }, []);
 
   return (

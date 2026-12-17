@@ -101,6 +101,10 @@ const quoteSchema = new Schema({
   pdf: {
     type: String,
   },
+  convertedInvoice: {
+    type: Schema.ObjectId,
+    ref: 'Invoice',
+  },
   notes: {
     type: String,
   },
@@ -144,6 +148,7 @@ export interface IQuote {
   discount?: number;
   status?: 'draft' | 'pending' | 'sent' | 'accepted' | 'declined' | 'expired';
   pdf?: string;
+  convertedInvoice?: string;
   notes?: string;
   created?: Date;
   updated?: Date;

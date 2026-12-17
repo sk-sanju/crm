@@ -33,7 +33,7 @@ const resolveControllerEntry = (controllerName: string) => {
 
 const appControllers = () => {
   const controllers: Record<string, unknown> = {};
-  const hasCustomControllers: string[] = [];
+  const customByLower = new Map<string, unknown>();
 
   controllerDirectories.forEach((controllerName: string) => {
     const entry = resolveControllerEntry(controllerName);
@@ -44,7 +44,7 @@ const appControllers = () => {
       const customController = require(entry);
 
       if (customController) {
-        hasCustomControllers.push(controllerName);
+        customByLower.set(controllerName.toLowerCase(), customController);
         controllers[controllerName] = customController;
       }
     } catch (err: unknown) {
@@ -56,8 +56,9 @@ const appControllers = () => {
   });
 
   routesList.forEach(({ modelName, controllerName }: { modelName: string; controllerName: string }) => {
-    if (!hasCustomControllers.includes(controllerName)) {
-      controllers[controllerName] = createCRUDController(modelName);
+    if (!controllers[controllerName]) {
+      const matched = customByLower.get(controllerName.toLowerCase());
+      controllers[controllerName] = matched || createCRUDController(modelName);
     }
   });
 

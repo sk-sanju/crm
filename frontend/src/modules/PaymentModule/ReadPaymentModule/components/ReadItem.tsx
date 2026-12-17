@@ -187,10 +187,10 @@ export default function ReadItem({ config, selectedItem }: any) {
       </Row>
       <div
         style={{
-          width: '300px',
-          float: 'left',
-          textAlign: 'right',
-          fontWeight: '700',
+          marginTop: 24,
+          maxWidth: 340,
+          width: '100%',
+          fontWeight: 700,
         }}
       >
         <Row gutter={[12, -5]}>

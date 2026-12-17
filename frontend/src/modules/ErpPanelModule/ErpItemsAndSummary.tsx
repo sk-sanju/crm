@@ -36,10 +36,10 @@ export default function ErpItemsAndSummary({
           <Col md={3}>
             <span>{translate('Quantity')}</span>
           </Col>
-          <Col md={3}>
+          <Col md={3} style={{ textAlign: 'right' }}>
             <span>{translate('Price')}</span>
           </Col>
-          <Col md={4}>
+          <Col md={4} style={{ textAlign: 'right' }}>
             <span>{translate('Total')}</span>
           </Col>
           <Col md={1} />
@@ -75,8 +75,8 @@ export default function ErpItemsAndSummary({
 
       <Divider dashed />
 
-      <Row gutter={[24, 16]} align="top" justify="space-between" style={{ width: '100%', margin: 0 }}>
-        <Col xs={24} md={8} style={{ paddingLeft: 0 }}>
+      <Row gutter={[24, 16]} align="top" justify="space-between">
+        <Col xs={24} md={8}>
           <Form.Item style={{ marginBottom: 0 }}>
             <Button type="primary" htmlType="submit" icon={<PlusOutlined />} style={{ minWidth: 160 }}>
               {translate('Save')}
@@ -84,7 +84,7 @@ export default function ErpItemsAndSummary({
           </Form.Item>
         </Col>
 
-        <Col xs={24} md={14} lg={11} style={{ paddingRight: 0 }}>
+        <Col xs={24} md={14} lg={11}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%' }}>
             <div
               style={{

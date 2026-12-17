@@ -128,7 +128,7 @@ export default function CreateItem({ config, CreateForm }: any) {
           padding: '0 0 12px',
         }}
       ></PageHeader>
-      <Divider dashed />
+      <Divider dashed style={{ margin: '12px 0 24px' }} />
       <Loading isLoading={isLoading}>
         <Form form={form} layout="vertical" onFinish={onSubmit} onValuesChange={handelValuesChange}>
           <CreateForm subTotal={subTotal} offerTotal={offerSubTotal} form={form} />

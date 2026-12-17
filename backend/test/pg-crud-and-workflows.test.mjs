@@ -188,14 +188,14 @@ test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, set
   assert.equal(prodAfterConvert.body.result.reservedQuantity, 0);
   assert.equal(prodAfterConvert.body.result.stockQuantity, 10);
 
-  // 5. Quote, Lead, PaymentMode, Taxes
+  // 5. Quote, convert to Invoice, Lead, PaymentMode, Taxes
   const quoteRes = await app.request('POST', '/api/quote/create', {
     token,
     body: {
       client: clientId,
       items: [{ product: productId, itemName: 'Widget Pro', quantity: 1, price: 50, total: 50 }],
-      taxRate: 0,
-      status: 'draft',
+      taxRate: 10,
+      status: 'sent',
       date: nowIso,
       expiredDate: expIso,
       number: 1,
@@ -203,6 +203,47 @@ test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, set
     },
   });
   assert.equal(quoteRes.status, 200, quoteRes.text);
+  const quoteId = quoteRes.body.result._id;
+
+  const convertQuoteRes = await app.request('GET', `/api/quote/convert/${quoteId}`, { token });
+  assert.equal(convertQuoteRes.status, 200, convertQuoteRes.text);
+  assert.equal(convertQuoteRes.body.result.converted?.from, 'quote');
+  assert.equal(convertQuoteRes.body.result.converted?.quote, quoteId);
+  assert.equal(convertQuoteRes.body.result.subTotal, 50);
+  assert.equal(convertQuoteRes.body.result.taxTotal, 5);
+  assert.equal(convertQuoteRes.body.result.total, 55);
+
+  const prodAfterQuoteConvert = await app.request('GET', `/api/product/read/${productId}`, { token });
+  assert.equal(prodAfterQuoteConvert.body.result.stockQuantity, 9);
+
+  const quoteAfterConvert = await app.request('GET', `/api/quote/read/${quoteId}`, { token });
+  assert.equal(quoteAfterConvert.status, 200);
+  assert.equal(quoteAfterConvert.body.result.status, 'accepted');
+  assert.equal(quoteAfterConvert.body.result.convertedInvoice, convertQuoteRes.body.result._id);
+
+  const convertQuoteAgainRes = await app.request('GET', `/api/quote/convert/${quoteId}`, { token });
+  assert.equal(convertQuoteAgainRes.status, 400);
+
+  const declinedQuoteRes = await app.request('POST', '/api/quote/create', {
+    token,
+    body: {
+      client: clientId,
+      items: [{ product: productId, itemName: 'Widget Pro', quantity: 1, price: 50, total: 50 }],
+      taxRate: 0,
+      status: 'declined',
+      date: nowIso,
+      expiredDate: expIso,
+      number: 2,
+      year: 2026,
+    },
+  });
+  assert.equal(declinedQuoteRes.status, 200, declinedQuoteRes.text);
+  const convertDeclinedRes = await app.request(
+    'GET',
+    `/api/quote/convert/${declinedQuoteRes.body.result._id}`,
+    { token }
+  );
+  assert.equal(convertDeclinedRes.status, 400);
 
   const leadRes = await app.request('POST', '/api/lead/create', {
     token,
@@ -297,6 +338,13 @@ test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, set
   });
   assert.equal(posRes.status, 200, posRes.text);
   const posId = posRes.body.result._id;
+
+  const duplicatePosRes = await app.request('POST', '/api/pos/create', {
+    token,
+    body: { name: 'Second POS', type: 'retail' },
+  });
+  assert.equal(duplicatePosRes.status, 409, duplicatePosRes.text);
+  assert.equal(duplicatePosRes.body.result._id, posId);
 
   const initRes = await app.request('POST', `/api/pos/${posId}/initialize-sample`, {
     token,

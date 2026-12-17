@@ -296,6 +296,6 @@ export const erp = {
   convert:
     ({ entity, id }: { entity: string; id: string }) =>
     async () => {
-      await request.convert({ entity, id });
+      return await request.convert({ entity, id });
     },
 };

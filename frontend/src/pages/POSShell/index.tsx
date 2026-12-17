@@ -20,9 +20,16 @@ export const POSEntry: React.FC = () => {
     (async () => {
       try {
         const list = await request.get({ entity: '/pos/list' });
+        if (list.success === false) {
+          if (!cancelled) setFailed(true);
+          return;
+        }
         let first = (list.result as any[])?.[0];
         if (!first) {
-          const created = await request.post({ entity: '/pos', jsonData: { name: 'POS', type: 'retail' } });
+          const created = await request.post({
+            entity: '/pos/create',
+            jsonData: { name: 'POS', type: 'retail' },
+          });
           first = created.result;
         }
         if (cancelled) return;

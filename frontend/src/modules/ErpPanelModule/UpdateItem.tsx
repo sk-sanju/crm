@@ -17,7 +17,7 @@ import { CloseCircleOutlined, PlusOutlined } from '@ant-design/icons';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { settingsAction } from '@/redux/settings/actions';
-// import { StatusTag } from '@/components/Tag';
+import { tagColor } from '@/utils/statusTagColor';
 
 function SaveForm({ form, translate }: any) {
   const handelClick = () => {
@@ -142,13 +142,21 @@ export default function UpdateItem({ config, UpdateForm }: any) {
         title={translate('update')}
         ghost={false}
         tags={[
-          <span key="status">{currentErp.status && translate(currentErp.status)}</span>,
-          currentErp.paymentStatus && (
-            <span key="paymentStatus">
-              {currentErp.paymentStatus && translate(currentErp.paymentStatus)}
-            </span>
-          ),
-        ]}
+          currentErp.status ? (
+            <Tag key="status" color={tagColor(currentErp.status).color} style={{ marginInlineEnd: 0 }}>
+              {translate(currentErp.status)}
+            </Tag>
+          ) : null,
+          entity !== 'quote' && currentErp.paymentStatus ? (
+            <Tag
+              key="paymentStatus"
+              color={tagColor(currentErp.paymentStatus).color}
+              style={{ marginInlineEnd: 0 }}
+            >
+              {translate(currentErp.paymentStatus)}
+            </Tag>
+          ) : null,
+        ].filter(Boolean)}
         extra={[
           <Button
             key={`${uniqueId()}`}
@@ -165,7 +173,7 @@ export default function UpdateItem({ config, UpdateForm }: any) {
           padding: '0 0 12px',
         }}
       ></PageHeader>
-      <Divider dashed />
+      <Divider dashed style={{ margin: '12px 0 24px' }} />
       <Loading isLoading={isLoading}>
         <Form form={form} layout="vertical" onFinish={onSubmit} onValuesChange={handelValuesChange}>
           <UpdateForm subTotal={subTotal} current={current} form={form} />

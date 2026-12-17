@@ -104,12 +104,21 @@ export default function DataTable({ config, extra = [] }: any) {
     navigate(`/invoice/pay/${record._id}`);
   };
 
+  const handleConvertToInvoice = async (record: any) => {
+    const res = await dispatch(erp.convert({ entity, id: record._id }));
+    if (res?.success && res?.result?._id) {
+      navigate(`/invoice/read/${res.result._id}`);
+    }
+  };
+
   dataTableColumns = [
     ...dataTableColumns,
     {
       title: '',
       key: 'action',
       fixed: 'right',
+      width: 60,
+      align: 'center' as const,
       render: (_: any, record: any) => (
         <Dropdown
           menu={{
@@ -130,6 +139,9 @@ export default function DataTable({ config, extra = [] }: any) {
                   break;
                 case 'recordPayment':
                   handleRecordPayment(record);
+                  break;
+                case 'convertToInvoice':
+                  handleConvertToInvoice(record);
                   break;
                 default:
                   break;
@@ -191,14 +203,23 @@ export default function DataTable({ config, extra = [] }: any) {
             searchFields={searchConfig?.searchFields || 'name'}
             onChange={filterTable}
           />,
-          <Button onClick={handelDataTableLoad} key="refresh-button" icon={<RedoOutlined />}>
+          <Button
+            onClick={() =>
+              handelDataTableLoad({
+                current: 1,
+                pageSize: pagination?.pageSize || 10,
+              })
+            }
+            key="refresh-button"
+            icon={<RedoOutlined />}
+          >
             {translate('Refresh')}
           </Button>,
 
           !disableAdd && <AddNewItem config={config} key="add-new-item" />,
         ]}
         style={{
-          padding: '0 0 20px',
+          padding: '0 0 16px',
         }}
       ></PageHeader>
 

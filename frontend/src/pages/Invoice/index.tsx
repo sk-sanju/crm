@@ -44,6 +44,7 @@ export default function Invoice() {
     {
       title: translate('Total'),
       dataIndex: 'total',
+      align: 'right' as const,
       onCell: () => {
         return {
           style: {
@@ -60,6 +61,7 @@ export default function Invoice() {
     {
       title: translate('paid'),
       dataIndex: 'credit',
+      align: 'right' as const,
       onCell: () => {
         return {
           style: {
@@ -74,10 +76,20 @@ export default function Invoice() {
     {
       title: translate('Status'),
       dataIndex: 'status',
+      render: (status: string) => {
+        return <Tag color={tagColor(status).color}>{status ? translate(status) : '-'}</Tag>;
+      },
     },
     {
       title: translate('Payment'),
       dataIndex: 'paymentStatus',
+      render: (paymentStatus: string) => {
+        return (
+          <Tag color={tagColor(paymentStatus).color}>
+            {paymentStatus ? translate(paymentStatus) : '-'}
+          </Tag>
+        );
+      },
     },
   ];
 

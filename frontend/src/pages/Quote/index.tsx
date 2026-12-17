@@ -44,6 +44,7 @@ export default function Quote() {
     {
       title: translate('Total'),
       dataIndex: 'total',
+      align: 'right' as const,
       onCell: () => {
         return {
           style: {
@@ -60,6 +61,9 @@ export default function Quote() {
     {
       title: translate('Status'),
       dataIndex: 'status',
+      render: (status: string) => {
+        return <Tag color={tagColor(status).color}>{status ? translate(status) : '-'}</Tag>;
+      },
     },
   ];
 
