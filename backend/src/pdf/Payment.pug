@@ -1,6 +1,7 @@
 doctype html
 html
   head
+    meta(charset="utf-8")
     link(rel="shortcut icon" type="image/png" href="/images/icons/favicon.png")
     meta(name="viewport" content="width=device-width, initial-scale=1")
     style.
@@ -246,7 +247,7 @@ html
         
       }
       .footer-invoice {
-        margin-top:30px
+        margin-top:30px;
         color: #5d6975;
         width: 100%;
         position: absolute;
@@ -265,7 +266,8 @@ html
     
       header.clearfix
         .top-area
-          img.logo.left(src=settings.company_logo)
+          if settings.company_logo
+            img.logo.left(src=settings.company_logo)
           .right.company-info
               p.strong #{settings.company_name}
               p #{settings.company_address}

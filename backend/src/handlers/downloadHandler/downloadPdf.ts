@@ -15,6 +15,7 @@ const downloadPdf = async (
       const Model = mongoose.model(modelName);
       const result = await Model.findOne({
         _id: id,
+        removed: false,
       }).exec();
 
       // Throw error if no result
@@ -31,9 +32,9 @@ const downloadPdf = async (
         modelName,
         { filename: folderPath, format: 'A4', targetLocation },
         result,
-        async () => {
-          return res.download(targetLocation, (error: unknown) => {
-            if (error)
+        () => {
+          return res.download(targetLocation, fileId, (error: unknown) => {
+            if (error && !res.headersSent)
               return res.status(500).json({
                 success: false,
                 result: null,

@@ -1,6 +1,7 @@
 doctype html
 html
   head
+    meta(charset="utf-8")
     link(rel="shortcut icon" type="image/png" href="/images/icons/favicon.png")
     meta(name="viewport" content="width=device-width, initial-scale=1")
     style.
@@ -246,7 +247,7 @@ html
         
       }
       .footer-invoice {
-        margin-top:30px
+        margin-top:30px;
         color: #5d6975;
         width: 100%;
         position: absolute;
@@ -260,7 +261,8 @@ html
     
       header.clearfix
         .top-area
-          img.logo.left(src=settings.company_logo)
+          if settings.company_logo
+            img.logo.left(src=settings.company_logo)
           .right.company-info
               p.strong #{settings.company_name}
               p #{settings.company_address}
@@ -285,10 +287,10 @@ html
         .right.col-10
             .billTo
                 p #{translate('Client')} :
-                p #{model.client.name}
-                p #{model.client.address}
-                p #{model.client.phone}
-                p #{model.client.email}
+                p #{model.client ? model.client.name : 'Guest'}
+                p #{model.client ? model.client.address : ''}
+                p #{model.client ? model.client.phone : ''}
+                p #{model.client ? model.client.email : ''}
         .col.col-24
           .space  
       main
@@ -300,7 +302,7 @@ html
               th #{translate('PRICE')}
               th #{translate('TOTAL')}
           tbody
-            each item in model.items
+            each item in (model.items || [])
               tr
                 td.service #{item.itemName}
                   span #{item.description}
