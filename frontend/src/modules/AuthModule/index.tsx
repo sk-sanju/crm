@@ -5,7 +5,12 @@ import { Layout, Col, Divider, Typography } from 'antd';
 
 import AuthLayout from '@/layout/AuthLayout';
 import SideContent from './SideContent';
-import { getCachedCompanyLogoRaw, resolveCustomCompanyLogoUrl } from '@/utils/companyBranding';
+import {
+  getCachedCompanyLogoRaw,
+  getCachedCompanyName,
+  resolveCompanyDisplayName,
+  resolveCustomCompanyLogoUrl,
+} from '@/utils/companyBranding';
 
 import logo from '@/style/images/idurar-crm-erp.svg';
 
@@ -15,6 +20,7 @@ const { Title } = Typography;
 const AuthModule = ({ authContent, AUTH_TITLE, isForRegistre = false }: any) => {
   const translate = useLanguage();
   const customLogoUrl = resolveCustomCompanyLogoUrl(getCachedCompanyLogoRaw());
+  const companyName = resolveCompanyDisplayName(getCachedCompanyName());
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
   const activeLogo = customLogoUrl && !logoLoadFailed ? customLogoUrl : logo;
 
@@ -30,7 +36,7 @@ const AuthModule = ({ authContent, AUTH_TITLE, isForRegistre = false }: any) => 
         <Col xs={{ span: 24 }} sm={{ span: 24 }} md={{ span: 0 }} span={0}>
           <img
             src={activeLogo}
-            alt="Xenotrix Technologies"
+            alt={companyName}
             onError={() => {
               if (customLogoUrl) setLogoLoadFailed(true);
             }}

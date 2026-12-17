@@ -40,12 +40,16 @@ function AddNewItem({ config }: any) {
   );
 }
 export default function DataTable({ config, extra = [] }: any) {
-  let { entity, dataTableColumns, DATATABLE_TITLE, fields, searchConfig } = config;
+  let { entity, dataTableColumns, DATATABLE_TITLE, fields, searchConfig, listOptions } = config;
   const { crudContextAction } = useCrudContext();
   const { panel, collapsedBox, modal, readBox, editBox, advancedBox } = crudContextAction;
   const translate = useLanguage();
   const { moneyFormatter } = useMoney();
   const { dateFormat } = useDate();
+
+  const sanitizedExtra = Array.isArray(extra)
+    ? extra.map(({ onAction: _onAction, ...menuItem }: any) => menuItem)
+    : [];
 
   const items = [
     {
@@ -58,7 +62,7 @@ export default function DataTable({ config, extra = [] }: any) {
       key: 'edit',
       icon: <EditOutlined />,
     },
-    ...extra,
+    ...sanitizedExtra,
     {
       type: 'divider',
     },
@@ -129,8 +133,13 @@ export default function DataTable({ config, extra = [] }: any) {
                   handleUpdatePassword(record);
                   break;
 
-                default:
+                default: {
+                  const matchedExtra = Array.isArray(extra)
+                    ? extra.find((entry: any) => entry.key === key)
+                    : undefined;
+                  matchedExtra?.onAction?.(record);
                   break;
+                }
               }
               // else if (key === '2')handleCloseTask
             },
@@ -152,19 +161,26 @@ export default function DataTable({ config, extra = [] }: any) {
 
   const dispatch: any = useDispatch();
 
-  const handelDataTableLoad = useCallback((pagination: any) => {
-    const options = { page: pagination.current || 1, items: pagination.pageSize || 10 };
-    dispatch(crud.list({ entity, options }));
-  }, []);
+  const handelDataTableLoad = useCallback(
+    (pagination: any) => {
+      const options = {
+        ...(listOptions || {}),
+        page: pagination?.current || 1,
+        items: pagination?.pageSize || 10,
+      };
+      dispatch(crud.list({ entity, options }));
+    },
+    [entity, listOptions]
+  );
 
   const filterTable = (e: any) => {
     const value = e.target.value;
-    const options = { q: value, fields: searchConfig?.searchFields || '' };
+    const options = { ...(listOptions || {}), q: value, fields: searchConfig?.searchFields || '' };
     dispatch(crud.list({ entity, options }));
   };
 
   const dispatcher = () => {
-    dispatch(crud.list({ entity }));
+    dispatch(crud.list({ entity, options: listOptions }));
   };
 
   useEffect(() => {

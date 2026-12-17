@@ -13,7 +13,7 @@ import { selectSearchedItems } from '@/redux/crud/selectors';
 import { get } from '@/utils/helpers';
 
 function SearchItemComponent({ config, onRerender }: any) {
-  let { entity, searchConfig } = config;
+  let { entity, searchConfig, listOptions } = config;
 
   const { displayLabels, searchFields, outputValue = '_id' } = searchConfig;
 
@@ -50,6 +50,7 @@ function SearchItemComponent({ config, onRerender }: any) {
   useEffect(() => {
     if (debouncedValue != '') {
       const options = {
+        ...(listOptions || {}),
         q: debouncedValue,
         fields: searchFields,
       };

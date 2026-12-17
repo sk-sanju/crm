@@ -25,6 +25,19 @@ describe('useLanguage Indian English localization', () => {
     expect(translate('Expire Date')).toBe('Expiry Date');
     expect(translate('expired Date')).toBe('Expiry Date');
     expect(translate('search')).toBe('Search');
+    expect(translate('retail_customer')).toBe('Retail Customer');
+    expect(translate('retail_customer_list')).toBe('Retail Customer List');
+    expect(translate('add_new_retail_customer')).toBe('Add New Retail Customer');
+    expect(translate('wholesale_customer')).toBe('Wholesale Customer');
+    expect(translate('wholesale_customer_list')).toBe('Wholesale Customer List');
+    expect(translate('add_new_wholesale_customer')).toBe('Add New Wholesale Customer');
+    expect(translate('purchased')).toBe('Purchased');
+    expect(translate('Buyer Type')).toBe('Buyer Type');
+    expect(translate('retail')).toBe('Retail Buyer');
+    expect(translate('wholesale')).toBe('Bulk Buyer (Wholesale)');
+    expect(translate('convert_to_retail_customer')).toBe('Convert to Retail Customer');
+    expect(translate('convert_to_wholesale_customer')).toBe('Convert to Wholesale Customer');
+    expect(translate('support')).toBe('Support');
   });
 
   it('handles punctuation safely on unmapped keys', () => {

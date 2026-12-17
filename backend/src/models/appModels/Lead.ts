@@ -26,9 +26,20 @@ const schema = new Schema({
   country: String,
   status: {
     type: String,
-    enum: ['new', 'reached', 'interested', 'not interested'],
+    enum: ['new', 'reached', 'interested', 'purchased', 'not interested'],
     default: 'new',
   },
+  buyerType: {
+    type: String,
+    enum: ['retail', 'wholesale'],
+    default: 'retail',
+  },
+  converted: {
+    type: Boolean,
+    default: false,
+  },
+  convertedClient: { type: Schema.ObjectId, ref: 'Client' },
+  convertedAt: Date,
   notes: String,
   source: String,
   createdBy: { type: Schema.ObjectId, ref: 'Admin' },
@@ -54,7 +65,11 @@ export interface ILead {
   jobTitle?: string;
   address?: string;
   country?: string;
-  status?: 'new' | 'reached' | 'interested' | 'not interested';
+  status?: 'new' | 'reached' | 'interested' | 'purchased' | 'not interested';
+  buyerType?: 'retail' | 'wholesale';
+  converted?: boolean;
+  convertedClient?: string | { _id: string };
+  convertedAt?: Date;
   notes?: string;
   source?: string;
   createdBy?: string | { _id: string };

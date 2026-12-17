@@ -1,4 +1,4 @@
-import { useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation } from 'react-router-dom';
 
@@ -11,7 +11,14 @@ import PageLoader from '@/components/PageLoader';
 
 import { settingsAction } from '@/redux/settings/actions';
 
-import { selectSettings } from '@/redux/settings/selectors';
+import { selectCompanySettings, selectSettings } from '@/redux/settings/selectors';
+import {
+  resolveCustomCompanyLogoUrl,
+  setCachedCompanyLogoRaw,
+  setCachedCompanyName,
+  syncBrowserFavicon,
+  syncDocumentTitle,
+} from '@/utils/companyBranding';
 
 import AppRouter from '@/router/AppRouter';
 
@@ -31,6 +38,19 @@ export default function ErpCrmApp() {
   }, []);
 
   const { isSuccess: settingIsloaded }: any = useSelector(selectSettings);
+  const companySettings = useSelector(selectCompanySettings) || {};
+
+  useEffect(() => {
+    if (!settingIsloaded) return;
+    if (companySettings.company_logo !== undefined) {
+      setCachedCompanyLogoRaw(companySettings.company_logo);
+      syncBrowserFavicon(resolveCustomCompanyLogoUrl(companySettings.company_logo));
+    }
+    if (companySettings.company_name !== undefined) {
+      setCachedCompanyName(companySettings.company_name);
+      syncDocumentTitle(companySettings.company_name);
+    }
+  }, [settingIsloaded, companySettings.company_logo, companySettings.company_name]);
 
   if (settingIsloaded)
     return (

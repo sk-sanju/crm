@@ -411,6 +411,131 @@ test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, set
   assert.equal(shiftClose.status, 200, shiftClose.text);
   assert.equal(shiftClose.body.result.status, 'closed');
 
+  // 6b. Retail Customer vs Wholesale Customer segmentation
+  const wholesaleRes = await app.request('POST', '/api/client/create', {
+    token,
+    body: { name: 'Wholesale Depot', customerType: 'wholesale', country: 'India' },
+  });
+  assert.equal(wholesaleRes.status, 200, wholesaleRes.text);
+  const wholesaleId = wholesaleRes.body.result._id;
+  assert.equal(wholesaleRes.body.result.customerType, 'wholesale');
+
+  const retailList = await app.request('GET', '/api/client/list?filter=customerType&equal=retail', { token });
+  assert.equal(retailList.status, 200, retailList.text);
+  assert.ok(retailList.body.result.some((c) => c._id === clientId));
+  assert.ok(!retailList.body.result.some((c) => c._id === wholesaleId));
+
+  const wholesaleList = await app.request('GET', '/api/client/list?filter=customerType&equal=wholesale', { token });
+  assert.equal(wholesaleList.status, 200, wholesaleList.text);
+  assert.equal(wholesaleList.body.result.length, 1);
+  assert.equal(wholesaleList.body.result[0]._id, wholesaleId);
+
+  const retailSearchWholesale = await app.request(
+    'GET',
+    '/api/client/search?q=Wholesale&fields=name&filter=customerType&equal=retail',
+    { token }
+  );
+  assert.equal(retailSearchWholesale.body.result.length, 0);
+
+  const wholesaleSearch = await app.request(
+    'GET',
+    '/api/client/search?q=Wholesale&fields=name&filter=customerType&equal=wholesale',
+    { token }
+  );
+  assert.equal(wholesaleSearch.status, 200, wholesaleSearch.text);
+  assert.equal(wholesaleSearch.body.result[0]._id, wholesaleId);
+
+  // 6c. Lead -> Retail/Wholesale Customer lifecycle (status sync + manual convert)
+  const coldLeadRes = await app.request('POST', '/api/lead/create', {
+    token,
+    body: { firstName: 'Kiran', lastName: 'Traders', company: 'Kiran Traders', status: 'new', buyerType: 'wholesale' },
+  });
+  assert.equal(coldLeadRes.status, 200, coldLeadRes.text);
+  assert.equal(coldLeadRes.body.result.converted, false);
+  assert.equal(coldLeadRes.body.customer, null);
+
+  const warmLeadRes = await app.request('PATCH', `/api/lead/update/${coldLeadRes.body.result._id}`, {
+    token,
+    body: { status: 'interested' },
+  });
+  assert.equal(warmLeadRes.status, 200, warmLeadRes.text);
+  assert.equal(warmLeadRes.body.result.converted, true);
+  assert.equal(warmLeadRes.body.customer.customerType, 'wholesale');
+  assert.equal(warmLeadRes.body.customer.name, 'Kiran Traders');
+
+  const purchasedRetailLeadRes = await app.request('POST', '/api/lead/create', {
+    token,
+    body: { firstName: 'Anita', lastName: 'Verma', status: 'purchased' },
+  });
+  assert.equal(purchasedRetailLeadRes.status, 200, purchasedRetailLeadRes.text);
+  assert.equal(purchasedRetailLeadRes.body.result.converted, true);
+  assert.equal(purchasedRetailLeadRes.body.customer.customerType, 'retail');
+
+  const retailClientsAfterLead = await app.request('GET', '/api/client/list?filter=customerType&equal=retail', { token });
+  assert.ok(retailClientsAfterLead.body.result.some((c) => c._id === purchasedRetailLeadRes.body.customer._id));
+
+  const manualConvertLeadRes = await app.request('POST', '/api/lead/create', {
+    token,
+    body: { firstName: 'Mohan', lastName: 'Distributors', company: 'Mohan Corp', status: 'reached' },
+  });
+  assert.equal(manualConvertLeadRes.status, 200, manualConvertLeadRes.text);
+  const convertedBulk = await app.request(
+    'POST',
+    `/api/lead/convert/${manualConvertLeadRes.body.result._id}`,
+    { token, body: { buyerType: 'wholesale' } }
+  );
+  assert.equal(convertedBulk.status, 200, convertedBulk.text);
+  assert.equal(convertedBulk.body.result.client.customerType, 'wholesale');
+  assert.equal(convertedBulk.body.result.lead.status, 'interested');
+
+  const leadSummaryAfter = await app.request('GET', '/api/lead/summary', { token });
+  assert.equal(leadSummaryAfter.status, 200);
+  assert.equal(leadSummaryAfter.body.result.purchased, 1);
+
+  // 6d. Product stockQuantity update creates an InventoryStock audit entry
+  const auditProdCreate = await app.request('POST', '/api/product/create', {
+    token,
+    body: { name: 'Audit Tea Pack', sku: 'TEA-AUDIT', price: 120, costPrice: 80, stockQuantity: 10 },
+  });
+  assert.equal(auditProdCreate.status, 200, auditProdCreate.text);
+  const auditProdId = auditProdCreate.body.result._id;
+
+  const auditStockUp = await app.request('PATCH', `/api/product/update/${auditProdId}`, {
+    token,
+    body: { stockQuantity: 25 },
+  });
+  assert.equal(auditStockUp.status, 200, auditStockUp.text);
+  assert.equal(auditStockUp.body.result.stockQuantity, 25);
+
+  const auditStockDown = await app.request('PATCH', `/api/product/update/${auditProdId}`, {
+    token,
+    body: { stockQuantity: 20 },
+  });
+  assert.equal(auditStockDown.status, 200, auditStockDown.text);
+  assert.equal(auditStockDown.body.result.stockQuantity, 20);
+
+  // Price-only edit must not create an extra stock movement.
+  const priceOnlyEdit = await app.request('PATCH', `/api/product/update/${auditProdId}`, {
+    token,
+    body: { price: 130 },
+  });
+  assert.equal(priceOnlyEdit.status, 200, priceOnlyEdit.text);
+
+  const auditListRes = await app.request(
+    'GET',
+    '/api/inventorystock/list?q=Audit%20Tea%20Pack&fields=product.name,product.sku',
+    { token }
+  );
+  assert.equal(auditListRes.status, 200, auditListRes.text);
+  assert.equal(auditListRes.body.result.length, 2);
+  const auditTypes = auditListRes.body.result.map((entry) => ({
+    type: entry.type,
+    quantity: entry.quantity,
+    referenceModel: entry.referenceModel,
+  }));
+  assert.ok(auditTypes.some((e) => e.type === 'in' && e.quantity === 15 && e.referenceModel === 'Product'));
+  assert.ok(auditTypes.some((e) => e.type === 'out' && e.quantity === 5 && e.referenceModel === 'Product'));
+
   // 7. Dashboard endpoints
   for (const path of [
     '/api/dashboard/overview',
@@ -448,6 +573,7 @@ test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, set
   const statusAfterLogo = await app.request('GET', '/api/setup/status');
   assert.equal(statusAfterLogo.status, 200, statusAfterLogo.text);
   assert.equal(statusAfterLogo.body.result.companyLogo, 'https://i.img402.dev/custom-logo.png');
+  assert.equal(statusAfterLogo.body.result.companyName, 'Acme PG Bulk');
 
   const adminId = (await app.request('GET', '/api/invoice/read/' + invoiceId, { token })).body.result.createdBy._id;
   const adminReadRes = await app.request('GET', `/api/admin/read/${adminId}`, { token });

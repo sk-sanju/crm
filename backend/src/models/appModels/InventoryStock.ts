@@ -5,6 +5,10 @@ const inventoryStockSchema = new Schema({
     type: Boolean,
     default: false,
   },
+  enabled: {
+    type: Boolean,
+    default: true,
+  },
 
   product: {
     type: Schema.ObjectId,
@@ -60,6 +64,7 @@ inventoryStockSchema.index({ referenceModel: 1, reference: 1 });
 export interface IInventoryStock {
   _id?: string;
   removed?: boolean;
+  enabled?: boolean;
   product: string | { _id: string; name?: string };
   type: 'in' | 'out' | 'adjustment';
   quantity: number;

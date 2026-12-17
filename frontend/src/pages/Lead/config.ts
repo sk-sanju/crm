@@ -26,14 +26,25 @@ export const fields = {
     type: 'country',
   },
   status: {
-    type: 'select',
+    type: 'selectWithTranslation',
     options: [
       { value: 'new', label: 'new', color: 'blue' },
       { value: 'reached', label: 'reached', color: 'gold' },
-      { value: 'interested', label: 'interested', color: 'green' },
+      { value: 'interested', label: 'interested', color: 'cyan' },
+      { value: 'purchased', label: 'purchased', color: 'green' },
       { value: 'not interested', label: 'not interested', color: 'default' },
     ],
     defaultValue: 'new',
+    renderAsTag: true,
+  },
+  buyerType: {
+    type: 'selectWithTranslation',
+    label: 'Buyer Type',
+    options: [
+      { value: 'retail', label: 'retail', color: 'blue' },
+      { value: 'wholesale', label: 'wholesale', color: 'purple' },
+    ],
+    defaultValue: 'retail',
     renderAsTag: true,
   },
   source: {

@@ -128,7 +128,7 @@ function CrudModule({ config, createForm, updateForm, withUpload = false }: any)
         <SidePanelTopContent config={config} formElements={updateForm} withUpload={withUpload} />
       }
     >
-      <DataTable config={config} />
+      <DataTable config={config} extra={config.extra || []} />
       <DeleteModal config={config} />
     </CrudLayout>
   );

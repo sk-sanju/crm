@@ -4,9 +4,17 @@ import { fields } from './config';
 
 import useLanguage from '@/locale/useLanguage';
 
-export default function Customer() {
+export type CustomerSegment = 'retail' | 'wholesale';
+
+interface CustomerProps {
+  customerType?: CustomerSegment;
+}
+
+export default function Customer({ customerType = 'retail' }: CustomerProps) {
   const translate = useLanguage();
   const entity = 'client';
+  const labelPrefix = customerType === 'wholesale' ? 'wholesale_customer' : 'retail_customer';
+
   const searchConfig = {
     displayLabels: ['name'],
     searchFields: 'name',
@@ -14,20 +22,24 @@ export default function Customer() {
   const deleteModalLabels = ['name'];
 
   const Labels = {
-    PANEL_TITLE: translate('client'),
-    DATATABLE_TITLE: translate('client_list'),
-    ADD_NEW_ENTITY: translate('add_new_client'),
-    ENTITY_NAME: translate('client'),
-  };
-  const configPage = {
-    entity,
-    ...Labels,
+    PANEL_TITLE: translate(labelPrefix),
+    DATATABLE_TITLE: translate(`${labelPrefix}_list`),
+    ADD_NEW_ENTITY: translate(`add_new_${labelPrefix}`),
+    ENTITY_NAME: translate(labelPrefix),
   };
   const config = {
-    ...configPage,
+    entity,
+    ...Labels,
     fields,
     searchConfig,
     deleteModalLabels,
+    listOptions: {
+      filter: 'customerType',
+      equal: customerType,
+    },
+    createDefaults: {
+      customerType,
+    },
   };
   return (
     <CrudModule

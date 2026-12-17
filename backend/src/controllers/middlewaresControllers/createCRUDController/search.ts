@@ -1,8 +1,14 @@
 import type { Request, Response } from 'express';
+import { parseFilterQuery } from './filterHelper';
 
 const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const search = async (Model: any, req: Request, res: Response) => {
+const search = async (
+  Model: any,
+  req: Request,
+  res: Response,
+  extraFilter: Record<string, unknown> = {}
+) => {
   const fieldsArray = req.query.fields ? String(req.query.fields).split(',') : ['name'];
   const q = escapeRegExp(String(req.query.q ?? '').trim());
 
@@ -15,7 +21,20 @@ const search = async (Model: any, req: Request, res: Response) => {
     }
   }
 
-  const queryFilter = fields.$or.length > 0 ? fields : {};
+  const parsedFilter = parseFilterQuery(req);
+  if (parsedFilter.error) {
+    return res.status(400).json({
+      success: false,
+      result: [],
+      message: parsedFilter.error,
+    });
+  }
+
+  const queryFilter = {
+    ...parsedFilter.condition,
+    ...extraFilter,
+    ...(fields.$or.length > 0 ? fields : {}),
+  };
 
   // Return newest matching records first so recently created entities are immediately selectable.
   const results = await Model.find(queryFilter)

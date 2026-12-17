@@ -18,6 +18,11 @@ const schema = new Schema({
   country: String,
   address: String,
   email: String,
+  customerType: {
+    type: String,
+    enum: ['retail', 'wholesale'],
+    default: 'retail',
+  },
   createdBy: { type: Schema.ObjectId, ref: 'Admin' },
   assigned: { type: Schema.ObjectId, ref: 'Admin' },
   created: {
@@ -39,6 +44,7 @@ export interface IClient {
   country?: string;
   address?: string;
   email?: string;
+  customerType?: 'retail' | 'wholesale';
   createdBy?: string | { _id: string; name?: string; email?: string };
   assigned?: string | { _id: string; name?: string; email?: string };
   created?: Date;

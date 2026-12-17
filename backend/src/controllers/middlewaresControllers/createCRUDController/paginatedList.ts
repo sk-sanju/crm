@@ -1,17 +1,21 @@
 import type { Request, Response } from 'express';
+import { parseFilterQuery } from './filterHelper';
 
 const escapeRegExp = (value: string) =>
   value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const paginatedList = async (Model: any, req: Request, res: Response) => {
+const paginatedList = async (
+  Model: any,
+  req: Request,
+  res: Response,
+  extraFilter: Record<string, unknown> = {}
+) => {
   const page = Number(req.query.page) || 1;
   const limit = parseInt(String(req.query.items ?? '10'), 10) || 10;
   const skip = page * limit - limit;
 
   const sortBy = (req.query.sortBy as string) || 'enabled';
   const sortValue = (req.query.sortValue as unknown as number) ?? -1;
-  const filter = req.query.filter as string | undefined;
-  const equal = req.query.equal;
 
   const fieldsArray = req.query.fields ? String(req.query.fields).split(',') : [];
 
@@ -25,18 +29,15 @@ const paginatedList = async (Model: any, req: Request, res: Response) => {
     });
   }
 
-  // Build filter condition safely: reject MongoDB operators in values
-  let filterCondition = {};
-  if (filter && equal !== undefined) {
-    if (typeof equal === 'object') {
-      return res.status(400).json({
-        success: false,
-        result: [],
-        message: 'Invalid filter value',
-      });
-    }
-    filterCondition = { [filter as string]: equal };
+  const parsedFilter = parseFilterQuery(req);
+  if (parsedFilter.error) {
+    return res.status(400).json({
+      success: false,
+      result: [],
+      message: parsedFilter.error,
+    });
   }
+  const filterCondition = { ...parsedFilter.condition, ...extraFilter };
 
   //  Query the database for a list of all results
   const resultsPromise = Model.find({

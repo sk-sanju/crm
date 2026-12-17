@@ -17,14 +17,17 @@ const containsMongoOperator = (value: unknown): boolean => {
   return false;
 };
 
-const update = async (Model: any, req: Request, res: Response) => {
+const performUpdate = async (Model: any, req: Request) => {
   const body = req.body;
   if (!body || typeof body !== 'object' || Array.isArray(body) || containsMongoOperator(body)) {
-    return res.status(400).json({
-      success: false,
-      result: null,
-      message: 'Invalid update document',
-    });
+    return {
+      status: 400,
+      body: {
+        success: false,
+        result: null,
+        message: 'Invalid update document',
+      },
+    };
   }
 
   const allowedFields = new Set(
@@ -50,19 +53,31 @@ const update = async (Model: any, req: Request, res: Response) => {
     }
   ).exec();
   if (!result) {
-    return res.status(404).json({
-      success: false,
-      result: null,
-      message: 'No document found ',
-    });
-  } else {
-    return res.status(200).json({
+    return {
+      status: 404,
+      body: {
+        success: false,
+        result: null,
+        message: 'No document found ',
+      },
+    };
+  }
+  return {
+    status: 200,
+    body: {
       success: true,
       result,
       message: 'we update this document ',
-    });
-  }
+    },
+  };
 };
+
+const update = async (Model: any, req: Request, res: Response) => {
+  const outcome = await performUpdate(Model, req);
+  return res.status(outcome.status).json(outcome.body);
+};
+
+update.performUpdate = performUpdate;
 
 module.exports = update;
 

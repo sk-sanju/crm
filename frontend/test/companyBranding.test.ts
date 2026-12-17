@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   DEFAULT_COMPANY_LOGO_PATH,
+  DEFAULT_COMPANY_NAME,
+  DEFAULT_COMPANY_NAME_PLACEHOLDER,
+  resolveCompanyDisplayName,
   resolveCustomCompanyLogoUrl,
+  resolveCustomCompanyName,
   resolveSettingAssetUrl,
 } from '../src/utils/companyBranding';
 
@@ -26,5 +30,14 @@ describe('companyBranding', () => {
     expect(resolveSettingAssetUrl(DEFAULT_COMPANY_LOGO_PATH)).toBe(
       'http://localhost:8888/public/uploads/setting/company-logo.png'
     );
+  });
+
+  it('resolves custom company names while falling back cleanly for empty or seed placeholder values', () => {
+    expect(resolveCustomCompanyName(undefined)).toBeNull();
+    expect(resolveCustomCompanyName('')).toBeNull();
+    expect(resolveCustomCompanyName(DEFAULT_COMPANY_NAME_PLACEHOLDER)).toBeNull();
+    expect(resolveCustomCompanyName('  Sri Lakshmi Traders  ')).toBe('Sri Lakshmi Traders');
+    expect(resolveCompanyDisplayName(DEFAULT_COMPANY_NAME_PLACEHOLDER)).toBe(DEFAULT_COMPANY_NAME);
+    expect(resolveCompanyDisplayName('Sri Lakshmi Traders')).toBe('Sri Lakshmi Traders');
   });
 });

@@ -7,7 +7,17 @@ import { useAppContext } from '@/context/appContext';
 import useLanguage from '@/locale/useLanguage';
 import { useSelector } from 'react-redux';
 import { selectCompanySettings } from '@/redux/settings/selectors';
-import { getCachedCompanyLogoRaw, resolveCustomCompanyLogoUrl, setCachedCompanyLogoRaw, syncBrowserFavicon } from '@/utils/companyBranding';
+import {
+  getCachedCompanyLogoRaw,
+  getCachedCompanyName,
+  resolveCompanyDisplayName,
+  resolveCustomCompanyLogoUrl,
+  resolveCustomCompanyName,
+  setCachedCompanyLogoRaw,
+  setCachedCompanyName,
+  syncBrowserFavicon,
+  syncDocumentTitle,
+} from '@/utils/companyBranding';
 import logoIcon from '@/style/images/logo-icon.svg';
 import logoText from '@/style/images/logo-text.svg';
 
@@ -35,6 +45,7 @@ import {
   ShoppingOutlined,
   CoffeeOutlined,
   PieChartOutlined,
+  QuestionCircleOutlined,
 } from '@ant-design/icons';
 
 const { Sider } = Layout;
@@ -55,6 +66,9 @@ function Sidebar({ collapsible, isMobile = false }: any) {
   const { navMenu } = appContextAction;
   const [showLogoApp, setLogoApp]: any = useState(isNavMenuClose);
   const [currentPath, setCurrentPath]: any = useState(location.pathname.slice(1));
+  const [openKeys, setOpenKeys] = useState<string[]>(() =>
+    location.pathname.startsWith('/customer') ? ['customer'] : []
+  );
 
   const companySettings = useSelector(selectCompanySettings) || {};
   const rawCompanyLogo =
@@ -62,12 +76,12 @@ function Sidebar({ collapsible, isMobile = false }: any) {
       ? companySettings.company_logo
       : getCachedCompanyLogoRaw();
   const customLogoUrl = resolveCustomCompanyLogoUrl(rawCompanyLogo);
-  const companyName =
-    typeof companySettings.company_name === 'string' &&
-    companySettings.company_name.trim() &&
-    companySettings.company_name !== 'COMPANY Name'
-      ? companySettings.company_name.trim()
-      : 'Xenotrix Technologies';
+  const rawCompanyName =
+    companySettings.company_name !== undefined
+      ? companySettings.company_name
+      : getCachedCompanyName();
+  const customCompanyName = resolveCustomCompanyName(rawCompanyName);
+  const companyName = resolveCompanyDisplayName(rawCompanyName);
   const [logoLoadFailed, setLogoLoadFailed] = useState(false);
 
   const translate = useLanguage();
@@ -81,6 +95,13 @@ function Sidebar({ collapsible, isMobile = false }: any) {
     syncBrowserFavicon(customLogoUrl);
   }, [customLogoUrl, companySettings.company_logo]);
 
+  useEffect(() => {
+    if (companySettings.company_name !== undefined) {
+      setCachedCompanyName(companySettings.company_name);
+    }
+    syncDocumentTitle(companyName);
+  }, [companyName, companySettings.company_name]);
+
   const items = [
     {
       key: 'dashboard',
@@ -88,16 +109,25 @@ function Sidebar({ collapsible, isMobile = false }: any) {
       label: <Link to={'/dashboard'}>{translate('dashboard')}</Link>,
     },
     {
-      key: 'customer',
-      icon: <CustomerServiceOutlined />,
-      label: <Link to={'/customer'}>{translate('customers')}</Link>,
-    },
-    {
       key: 'lead',
       icon: <UserSwitchOutlined />,
       label: <Link to={'/lead'}>{translate('leads')}</Link>,
     },
-
+    {
+      key: 'customer',
+      icon: <CustomerServiceOutlined />,
+      label: translate('customers'),
+      children: [
+        {
+          key: 'customer/retail',
+          label: <Link to={'/customer/retail'}>{translate('retail_customer')}</Link>,
+        },
+        {
+          key: 'customer/wholesale',
+          label: <Link to={'/customer/wholesale'}>{translate('wholesale_customer')}</Link>,
+        },
+      ],
+    },
     {
       key: 'salesorder',
       icon: <ShoppingOutlined />,
@@ -149,6 +179,11 @@ function Sidebar({ collapsible, isMobile = false }: any) {
       icon: <SettingOutlined />,
     },
     {
+      key: 'support',
+      label: <Link to={'/support'}>{translate('support')}</Link>,
+      icon: <QuestionCircleOutlined />,
+    },
+    {
       key: 'about',
       label: <Link to={'/about'}>{translate('about')}</Link>,
       icon: <ReconciliationOutlined />,
@@ -156,12 +191,16 @@ function Sidebar({ collapsible, isMobile = false }: any) {
   ];
 
   useEffect(() => {
-    if (location)
+    if (location) {
       if (currentPath !== location.pathname) {
         if (location.pathname === '/') {
           setCurrentPath('dashboard');
         } else setCurrentPath(location.pathname.slice(1));
       }
+      if (location.pathname.startsWith('/customer')) {
+        setOpenKeys((prev) => (prev.includes('customer') ? prev : [...prev, 'customer']));
+      }
+    }
   }, [location, currentPath]);
 
   useEffect(() => {
@@ -219,24 +258,48 @@ function Sidebar({ collapsible, isMobile = false }: any) {
           }}
         />
 
-        {!showLogoApp && (
-          <img
-            src={logoText}
-            alt="Xenotrix Technologies"
-            style={{
-              height: '30px',
-              width: 'auto',
-              maxWidth: 'calc(100% - 48px)',
-              objectFit: 'contain',
-            }}
-          />
-        )}
+        {!showLogoApp &&
+          (customCompanyName ? (
+            <span
+              title={customCompanyName}
+              style={{
+                color: '#0A143C',
+                fontSize: 15,
+                fontWeight: 800,
+                lineHeight: 1.2,
+                letterSpacing: '0.02em',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                wordBreak: 'break-word',
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
+              {customCompanyName}
+            </span>
+          ) : (
+            <img
+              src={logoText}
+              alt={companyName}
+              style={{
+                height: '30px',
+                width: 'auto',
+                maxWidth: 'calc(100% - 48px)',
+                objectFit: 'contain',
+              }}
+            />
+          ))}
       </div>
       <Menu
         items={items}
         mode="inline"
         theme={'light'}
         selectedKeys={[currentPath]}
+        openKeys={showLogoApp ? undefined : openKeys}
+        onOpenChange={(keys) => setOpenKeys(keys)}
         style={{
           width: '100%',
           borderInlineEnd: 'none',

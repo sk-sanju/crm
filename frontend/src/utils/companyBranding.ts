@@ -1,7 +1,10 @@
 import { BASE_URL, FILE_BASE_URL } from '@/config/serverApiConfig';
 
 export const DEFAULT_COMPANY_LOGO_PATH = 'public/uploads/setting/company-logo.png';
+export const DEFAULT_COMPANY_NAME = 'Xenotrix Technologies';
+export const DEFAULT_COMPANY_NAME_PLACEHOLDER = 'COMPANY Name';
 const COMPANY_LOGO_CACHE_KEY = 'company_logo_cache';
+const COMPANY_NAME_CACHE_KEY = 'company_name_cache';
 const DEFAULT_FAVICON_HREF = '/src/favicon.ico';
 
 export function resolveSettingAssetUrl(rawPath: unknown): string | null {
@@ -46,10 +49,51 @@ export function setCachedCompanyLogoRaw(rawLogo: unknown): void {
   }
 }
 
+export function resolveCustomCompanyName(rawName: unknown): string | null {
+  if (typeof rawName !== 'string') return null;
+  const trimmed = rawName.trim();
+  if (!trimmed || trimmed === DEFAULT_COMPANY_NAME_PLACEHOLDER) {
+    return null;
+  }
+  return trimmed;
+}
+
+export function resolveCompanyDisplayName(rawName: unknown): string {
+  return resolveCustomCompanyName(rawName) || DEFAULT_COMPANY_NAME;
+}
+
+export function getCachedCompanyName(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(COMPANY_NAME_CACHE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setCachedCompanyName(rawName: unknown): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const resolved = resolveCustomCompanyName(rawName);
+    if (resolved) {
+      window.localStorage.setItem(COMPANY_NAME_CACHE_KEY, resolved);
+    } else {
+      window.localStorage.removeItem(COMPANY_NAME_CACHE_KEY);
+    }
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
+  }
+}
+
 export function syncBrowserFavicon(logoUrl: string | null): void {
   if (typeof document === 'undefined') return;
   const link = document.querySelector<HTMLLinkElement>("link[rel~='icon']");
   if (link) {
     link.href = logoUrl || DEFAULT_FAVICON_HREF;
   }
+}
+
+export function syncDocumentTitle(rawName: unknown): void {
+  if (typeof document === 'undefined') return;
+  document.title = `${resolveCompanyDisplayName(rawName)} | ERP & CRM`;
 }

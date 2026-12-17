@@ -29,6 +29,13 @@ const routerApp = (
   if (entity === 'quote') {
     router.route(`/${entity}/convert/:id`).get(catchErrors(controller['convert']));
   }
+
+  if (entity === 'lead') {
+    router
+      .route(`/${entity}/convert/:id`)
+      .get(catchErrors(controller['convert']))
+      .post(catchErrors(controller['convert']));
+  }
 };
 
 routesList.forEach(({ entity, controllerName }: { entity: string; controllerName: string }) => {

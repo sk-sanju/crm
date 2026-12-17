@@ -72,16 +72,20 @@ const setupStatus = async (req: Request, res: Response) => {
 
   const installed = await isInstalled();
   let companyLogo: string | null = null;
+  let companyName: string | null = null;
   if (installed) {
     try {
-      const logoSetting = await Setting.findOne({
-        settingKey: 'company_logo',
-        removed: false,
-      }).exec();
+      const [logoSetting, nameSetting] = await Promise.all([
+        Setting.findOne({ settingKey: 'company_logo', removed: false }).exec(),
+        Setting.findOne({ settingKey: 'company_name', removed: false }).exec(),
+      ]);
       companyLogo =
         typeof logoSetting?.settingValue === 'string' ? logoSetting.settingValue : null;
+      companyName =
+        typeof nameSetting?.settingValue === 'string' ? nameSetting.settingValue : null;
     } catch {
       companyLogo = null;
+      companyName = null;
     }
   }
 
@@ -94,6 +98,7 @@ const setupStatus = async (req: Request, res: Response) => {
       needsDatabaseUrl: false,
       connectionError: null,
       companyLogo,
+      companyName,
       app: appInfo,
     },
     message: 'Setup status',

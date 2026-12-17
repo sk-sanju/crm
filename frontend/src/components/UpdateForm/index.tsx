@@ -12,7 +12,7 @@ import { Button, Form } from 'antd';
 import Loading from '@/components/Loading';
 
 export default function UpdateForm({ config, formElements, withUpload = false }: any) {
-  let { entity } = config;
+  let { entity, listOptions } = config;
   const translate = useLanguage();
   const dispatch: any = useDispatch();
   const { current, isLoading, isSuccess }: any = useSelector(selectUpdatedItem);
@@ -87,7 +87,7 @@ export default function UpdateForm({ config, formElements, withUpload = false }:
       panel.open();
       form.resetFields();
       dispatch(crud.resetAction({ actionType: 'update' }));
-      dispatch(crud.list({ entity }));
+      dispatch(crud.list({ entity, options: listOptions }));
     }
   }, [isSuccess]);
 

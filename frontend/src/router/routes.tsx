@@ -6,7 +6,8 @@ const Logout = lazy(() => import('@/pages/Logout'));
 const NotFound = lazy(() => import('@/pages/NotFound'));
 
 
-const Customer = lazy(() => import('@/pages/Customer'));
+const RetailCustomer = lazy(() => import('@/pages/Customer/RetailCustomer'));
+const WholesaleCustomer = lazy(() => import('@/pages/Customer/WholesaleCustomer'));
 const Lead = lazy(() => import('@/pages/Lead'));
 const Invoice = lazy(() => import('@/pages/Invoice'));
 const InvoiceCreate = lazy(() => import('@/pages/Invoice/InvoiceCreate'));
@@ -45,6 +46,7 @@ const Dashboard = lazy(() => import('@/pages/Dashboard'));
 const Profile = lazy(() => import('@/pages/Profile'));
 
 const About = lazy(() => import('@/pages/About'));
+const Support = lazy(() => import('@/pages/Support'));
 
 let routes: Record<string, any> = {
   expense: [],
@@ -62,6 +64,10 @@ let routes: Record<string, any> = {
       element: <About />,
     },
     {
+      path: '/support',
+      element: <Support />,
+    },
+    {
       path: '/',
       element: <Dashboard />,
     },
@@ -71,7 +77,15 @@ let routes: Record<string, any> = {
     },
     {
       path: '/customer',
-      element: <Customer />,
+      element: <Navigate to="/customer/retail" replace />,
+    },
+    {
+      path: '/customer/retail',
+      element: <RetailCustomer />,
+    },
+    {
+      path: '/customer/wholesale',
+      element: <WholesaleCustomer />,
     },
     {
       path: '/lead',

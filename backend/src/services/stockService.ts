@@ -441,6 +441,47 @@ const stockService = {
     if (!product) return null;
     return (product.stockQuantity || 0) - (product.reservedQuantity || 0);
   },
+
+  async recordProductStockUpdate({
+    product,
+    previousStock,
+    nextStock,
+    createdBy,
+    session = null,
+  }: {
+    product: any;
+    previousStock: number;
+    nextStock: number;
+    createdBy?: string;
+    session?: any;
+  }) {
+    if (!product || product.trackStock === false) return null;
+    const prev = Number(previousStock) || 0;
+    const next = Number(nextStock) || 0;
+    const delta = calculateRound(next - prev);
+    if (delta === 0) return null;
+
+    const quantity = Math.abs(delta);
+    const type: 'in' | 'out' = delta > 0 ? 'in' : 'out';
+    const unitCost = product.costPrice != null ? Number(product.costPrice) : undefined;
+    const costTotal = unitCost != null ? calculateRound(unitCost * quantity) : undefined;
+    const now = new Date();
+
+    return await new InventoryStockModel({
+      product: product._id,
+      type,
+      quantity,
+      unitCost,
+      costTotal,
+      reference: product.sku || String(product._id),
+      referenceModel: 'Product',
+      notes: `Product stock updated (${prev} -> ${next})`,
+      enabled: true,
+      createdBy,
+      created: now,
+      updated: now,
+    }).save({ session });
+  },
 };
 
 function calculateRound(value: number) {

@@ -11,7 +11,7 @@ import { Button, Form } from 'antd';
 import Loading from '@/components/Loading';
 
 export default function CreateForm({ config, formElements, withUpload = false }: any) {
-  let { entity } = config;
+  let { entity, createDefaults, listOptions } = config;
   const dispatch: any = useDispatch();
   const { isLoading, isSuccess }: any = useSelector(selectCreatedItem);
   const { crudContextAction } = useCrudContext();
@@ -30,7 +30,8 @@ export default function CreateForm({ config, formElements, withUpload = false }:
     //   return acc;
     // }, {});
 
-    dispatch(crud.create({ entity, jsonData: fieldsValue, withUpload }));
+    const jsonData = createDefaults ? { ...createDefaults, ...fieldsValue } : fieldsValue;
+    dispatch(crud.create({ entity, jsonData, withUpload }));
   };
 
   useEffect(() => {
@@ -40,7 +41,7 @@ export default function CreateForm({ config, formElements, withUpload = false }:
       panel.open();
       form.resetFields();
       dispatch(crud.resetAction({ actionType: 'create' }));
-      dispatch(crud.list({ entity }));
+      dispatch(crud.list({ entity, options: listOptions }));
     }
   }, [isSuccess]);
 

@@ -9,7 +9,13 @@ import AuthRouter from '@/router/AuthRouter';
 import Localization from '@/locale/Localization';
 import { Alert, Button } from 'antd';
 import { request } from '@/request';
-import { resolveCustomCompanyLogoUrl, setCachedCompanyLogoRaw, syncBrowserFavicon } from '@/utils/companyBranding';
+import {
+  resolveCustomCompanyLogoUrl,
+  setCachedCompanyLogoRaw,
+  setCachedCompanyName,
+  syncBrowserFavicon,
+  syncDocumentTitle,
+} from '@/utils/companyBranding';
 
 const ErpApp = lazy(() => import('./ErpApp'));
 
@@ -54,6 +60,7 @@ export default function IdurarOs() {
                 connected?: boolean;
                 connectionError?: string;
                 companyLogo?: string | null;
+                companyName?: string | null;
               }
             | undefined) ?? {};
         const installed = !!result.installed;
@@ -62,7 +69,9 @@ export default function IdurarOs() {
 
         if (installed) {
           setCachedCompanyLogoRaw(result.companyLogo ?? null);
+          setCachedCompanyName(result.companyName ?? null);
           syncBrowserFavicon(resolveCustomCompanyLogoUrl(result.companyLogo ?? null));
+          syncDocumentTitle(result.companyName ?? null);
         }
 
         setInstallChecked(true);

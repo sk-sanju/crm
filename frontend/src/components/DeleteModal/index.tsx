@@ -14,6 +14,7 @@ export default function DeleteModal({ config }: any) {
   const translate = useLanguage();
   let {
     entity,
+    listOptions,
     deleteModalLabels,
     deleteMessage = translate('are_you_sure_you_want_to_delete'),
     modalTitle = translate('delete_confirmation'),
@@ -32,7 +33,7 @@ export default function DeleteModal({ config }: any) {
     if (isSuccess) {
       console.log('🚀 ~ useEffect ~ DeleteModal isSuccess:', isSuccess);
       modal.close();
-      dispatch(crud.list({ entity }));
+      dispatch(crud.list({ entity, options: listOptions }));
       // dispatch(crud.resetAction({actionType:"delete"})); // check here maybe it wrong
     }
     if (current) {
