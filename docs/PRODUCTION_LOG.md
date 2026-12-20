@@ -53,3 +53,35 @@ This log records every phase of bringing the Xenotrix / IDURAR ERP/CRM/POS repos
 ### Residual Risks (Phase 0)
 - All `39` findings in `docs/ISSUES.md` remain open until addressed in Phases 1–8.
 - Windows `npm ci` in `frontend/` can fail with `EPERM` if an external editor/watcher holds native `.node` binaries in `frontend/node_modules`.
+
+---
+
+## Phase 1 — Build, Run & CI
+
+- **Date:** 2026-12-20
+- **Branch:** `phase-1/build-run-ci` (branched from `phase-0/baseline` @ `6ba274b`)
+- **Environment:** Windows, Node.js `v24.13.0`, npm `11.6.2`, PostgreSQL `18.6` (`127.0.0.1:5432`)
+
+### Changes (Phase 1)
+- Standardized Node `24` LTS across `.nvmrc`, root/`backend`/`frontend` `package.json` (`engines: >=24`, `npm >=10`), CI, and `backend/src/server.ts` runtime check (`< 24` exits `1`).
+- Fixed `backend/package.json` production scripts (`start` runs `node dist/server.js`; `production` runs `backend/scripts/start-prod.mjs`; removed broken `upgrade`), deleted stray `backend/test-chrome.ts`, fixed `__dirname`-relative fallback image paths in `backend/src/helpers.ts`, and eliminated `[DEP0190]` warnings in `backend/test/setup/helpers/cli.mjs`.
+- Untracked `.env` files (`git rm --cached`), updated root/backend/frontend `.gitignore` to ignore `.env` / `.env.*` while preserving `.env.example`, deleted `frontend/temp.env`, created `backend/.env.example` & `frontend/.env.example`, and removed the hardcoded password fallback in `backend/test/setup/helpers/pg.mjs`.
+- Implemented boot-time env loading & fail-fast validation (`backend/src/config/env.ts`, `backend/test/env.test.mjs`) enforcing PostgreSQL `DATABASE_URL` and non-placeholder `JWT_SECRET` (`>= 32` UTF-8 bytes), plus blocking `DEMO=true` and `CORS_ORIGINS="*"` in `production`.
+- Hardened `frontend/src/config/serverApiConfig.ts` and `frontend/vite.config.ts` so Vite production builds reject missing/placeholder/invalid `VITE_BACKEND_SERVER` (`frontend/test/serverApiConfig.test.ts`).
+- Upgraded `.github/workflows/ci.yml` to run on `[main, master, dev]` with Node `24` (`.nvmrc`) and a `postgres:18` service container, running backend `typecheck`, `npm test`, `npm run build`, compiled server fail-fast + `/api/setup/status` probe, and frontend `typecheck`, `lint`, `npm test`, build-env failure gate, and `npm run build`.
+- Added root `package.json` and `scripts/dev.mjs` for one-command concurrent local development (`npm run dev`), and updated `CLAUDE.md` and `docs/ISSUES.md` (`ISS-001`, `ISS-010`, `ISS-020`, `ISS-025` resolved; `ISS-019`, `ISS-036`, `ISS-038` partially resolved).
+
+### Evidence (Phase 1 Exit)
+- `cd backend && npm run typecheck`: PASS (`exit 0`)
+- `cd backend && npm run build`: PASS (`exit 0`)
+- `cd backend && npm test`: PASS (`69/69` tests, `0` failed, `0` skipped, `28.96s` runner, `0` `[DEP0190]` warnings) — includes `backend/test/env.test.mjs` (`3` new tests)
+- `backend/scripts/start-prod.mjs` probe: weak `JWT_SECRET` exited `1`; valid `NODE_ENV=production PORT=18888` registered `20` models and `GET /api/setup/status` returned HTTP `200` (`connected: true`)
+- `cd frontend && npm run typecheck && npm run lint && npm test`: PASS (`0` TS errors, `0` lint warnings, `8` files / `24/24` tests in `11.05s`) — includes `frontend/test/serverApiConfig.test.ts` (`4` tests)
+- `cd frontend && VITE_BACKEND_SERVER="" npm run build`: exited `1` (rejected missing `VITE_BACKEND_SERVER` as designed)
+- `cd frontend && VITE_BACKEND_SERVER="http://localhost:8888/" npm run build`: PASS (`exit 0`, built in `2.92s`)
+- `node --check scripts/dev.mjs`: PASS (`exit 0`); live `npm run dev` probe logged HTTP `200` on `/api/setup/status` and local Vite frontend
+
+### Residual Risks (Phase 1)
+- Untracked local `backend/.env` files on existing developer clones retain old placeholder `JWT_SECRET` until updated from `backend/.env.example` or overridden via `backend/.env.local`.
+- Git history prior to `785dc0f` still contains the old local `.env` commit (`cd86774`); local DB password rotation is recommended even though it was dev-only.
+- Security hardening (`ISS-002`..`ISS-016`), relational migrations (`ISS-017`), money/stock concurrency fixes (`ISS-006`..`ISS-008`), CI security/E2E gates (`ISS-019` Phase 6), and Docker/deployment (`ISS-021`) remain open for Phases 2–7.
