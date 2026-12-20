@@ -1,7 +1,6 @@
 const createCRUDController = require('@/controllers/middlewaresControllers/createCRUDController');
 const { routesList } = require('@/models/utils');
 
-const { globSync } = require('glob');
 const fs = require('fs');
 const path = require('path');
 
@@ -18,7 +17,8 @@ const hasIndexEntry = (dir: string) => {
 // Discover custom controller directories relative to this file so the same
 // code works from `src/` (dev) and `dist/` (built). Only directories that
 // actually export an index entry are treated as custom controllers.
-const controllerDirectories = globSync('*/', { cwd: __dirname, absolute: true })
+const controllerDirectories = fs
+  .globSync('*/', { cwd: __dirname })
   .map((filePath: string) => path.basename(filePath))
   .filter((dir: string) => dir.endsWith('Controller') && hasIndexEntry(dir));
 

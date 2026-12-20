@@ -1,6 +1,5 @@
 const fs = require('fs');
 const path = require('path');
-const { globSync } = require('glob');
 const { generate: uniqueId } = require('shortid');
 
 const { getPool, withTransaction } = require('../config/database');
@@ -27,7 +26,9 @@ class SetupError extends Error {
 const isInstalled = async () => (await Admin.countDocuments({})) > 0;
 
 function loadDefaultSettings(overrides: Record<string, unknown> = {}, settingsDir: string = SETTINGS_DIR) {
-  const files = globSync('**/*.json', { cwd: settingsDir, absolute: true });
+  const files = fs
+    .globSync('**/*.json', { cwd: settingsDir })
+    .map((filePath: string) => path.resolve(settingsDir, filePath));
   if (files.length === 0) {
     throw new SetupError('SETTINGS_DIR_MISSING', `No default settings files found in ${settingsDir}.`);
   }

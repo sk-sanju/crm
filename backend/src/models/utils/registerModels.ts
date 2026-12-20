@@ -1,5 +1,5 @@
+const fs = require('fs');
 const path = require('path');
-const { globSync } = require('glob');
 const pgOrm = require('@/db/pgOrm');
 
 export interface RegisterModelsOptions {
@@ -23,11 +23,12 @@ export function registerModels(options: RegisterModelsOptions = {}): RegisterMod
   const getModelNames = options.getModelNames ?? (() => pgOrm.modelNames() as string[]);
 
   const modelFilesByBasename = new Map<string, string>();
-  const modelFiles: string[] = globSync('**/*.{js,ts}', {
-    cwd: modelsDir,
-    absolute: true,
-    ignore: ['utils/**', '**/*.d.ts'],
-  });
+  const modelFiles: string[] = fs
+    .globSync('**/*.{js,ts}', {
+      cwd: modelsDir,
+      exclude: ['utils/**', '**/*.d.ts'],
+    })
+    .map((filePath: string) => path.resolve(modelsDir, filePath));
 
   for (const filePath of modelFiles) {
     const basename = path.basename(filePath, path.extname(filePath));

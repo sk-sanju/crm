@@ -4,7 +4,15 @@ const os = require('os');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const { spawn, execFileSync } = require('child_process');
-const moment = require('moment');
+const dayjs = require('dayjs');
+
+const formatTemplateDate = (input?: string | Date | null) => ({
+  format: (fmt: string) => {
+    if (!input) return '';
+    const parsed = dayjs(input);
+    return parsed.isValid() ? parsed.format(fmt) : '';
+  },
+});
 
 function findChrome(): string | null {
   const envCandidates = [
@@ -217,7 +225,7 @@ module.exports.generatePdf = async (
     translate,
     dateFormat: dateFormat || 'DD/MM/YYYY',
     moneyFormatter,
-    moment: moment,
+    moment: formatTemplateDate,
   });
 
   const chrome = findChrome();

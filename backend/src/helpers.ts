@@ -6,11 +6,8 @@
 const fs = require('fs');
 const path = require('path');
 
+const dayjs = require('dayjs');
 const currency = require('currency.js');
-
-// moment.js is a handy library for displaying dates. We need this in our templates to display things like "Posted 5 minutes ago"
-// Ambient declaration only: preserves the original bare `moment(...)` references.
-declare const moment: (input: string | Date) => any;
 
 // inserting an SVG
 const icon = (name: string) => {
@@ -38,9 +35,11 @@ const timeRange = (start: string | Date, end: string | Date, format?: string, in
   interval = interval > 0 ? interval : 60;
 
   const range = [];
-  while (moment(start).isBefore(moment(end))) {
-    range.push(moment(start).format(format));
-    start = moment(start).add(interval, 'minutes');
+  let cursor = dayjs(start);
+  const endCursor = dayjs(end);
+  while (cursor.isBefore(endCursor)) {
+    range.push(cursor.format(format));
+    cursor = cursor.add(interval, 'minute');
   }
   return range;
 };
@@ -61,7 +60,7 @@ const calculate = {
 };
 
 module.exports = {
-  moment: require('moment'),
+  dayjs,
   icon,
   image,
   siteName,

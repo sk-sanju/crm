@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { basename } from 'node:path';
+import { globSync, readFileSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
 import test from 'node:test';
-import { globSync } from 'glob';
 import { backendDir } from '../load-source.mjs';
 import { loadModel } from './helpers/pg.mjs';
 import { settingsDir } from './helpers/seed.mjs';
@@ -11,7 +10,9 @@ import { settingsDir } from './helpers/seed.mjs';
 // every first install. These checks run the real Setting schema over the real files.
 const Setting = loadModel('src/models/coreModels/Setting.ts');
 
-const seedFiles = globSync('**/*.json', { cwd: settingsDir, absolute: true }).sort();
+const seedFiles = globSync('**/*.json', { cwd: settingsDir })
+  .map((file) => resolve(settingsDir, file))
+  .sort();
 const parsed = seedFiles.map((file) => ({
   name: basename(file),
   content: JSON.parse(readFileSync(file, 'utf8')),
@@ -101,7 +102,9 @@ test('seed files: the keys consumed by money, date and email code exist', () => 
 });
 
 test('seed files: every document counter referenced by the backend code is seeded', () => {
-  const sources = globSync('src/{controllers,middlewares,services}/**/*.ts', { cwd: backendDir, absolute: true });
+  const sources = globSync('src/{controllers,middlewares,services}/**/*.ts', { cwd: backendDir }).map(
+    (file) => resolve(backendDir, file)
+  );
   const referenced = new Set();
   for (const file of sources) {
     for (const [, key] of readFileSync(file, 'utf8').matchAll(/'(last_[a-z_]+_number)'/g)) referenced.add(key);

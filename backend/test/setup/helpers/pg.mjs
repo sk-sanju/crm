@@ -1,8 +1,7 @@
 // Real PostgreSQL for the setup tests: creates a throwaway database on the local
 // PostgreSQL server that the real models and real installer talk to, then drops it on teardown.
 import crypto from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
-import { globSync } from 'glob';
+import { existsSync, globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { backendDir, require } from '../../load-source.mjs';
 
@@ -40,7 +39,9 @@ const ADMIN_URL = resolveTestAdminUrl();
 const loadModel = (relativePath) => require(resolve(backendDir, relativePath));
 
 const registerAllModels = () => {
-  const files = globSync('src/models/{appModels,coreModels}/*.ts', { cwd: backendDir, absolute: true });
+  const files = globSync('src/models/{appModels,coreModels}/*.ts', { cwd: backendDir }).map((file) =>
+    resolve(backendDir, file)
+  );
   files.forEach((file) => require(file));
 };
 

@@ -1,4 +1,4 @@
-const moment = require('moment');
+const dayjs = require('dayjs');
 const { getPool } = require('@/config/database');
 
 import type { Request, Response } from 'express';
@@ -17,9 +17,9 @@ const summary = async (_Model: any, req: Request, res: Response) => {
     });
   }
 
-  const currentDate = moment();
-  const startDate = currentDate.clone().startOf(defaultType).toDate().toISOString();
-  const endDate = currentDate.clone().endOf(defaultType).toDate().toISOString();
+  const currentDate = dayjs();
+  const startDate = currentDate.startOf(defaultType).toDate().toISOString();
+  const endDate = currentDate.endOf(defaultType).toDate().toISOString();
 
   const pool = getPool();
   const [totalRes, newRes, activeRes] = await Promise.all([

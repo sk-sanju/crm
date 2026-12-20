@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import test from 'node:test';
-import { globSync } from 'glob';
 import { backendDir, require } from './load-source.mjs';
 
 test('all PostgreSQL models register with their original names', () => {
   const pgOrm = require(resolve(backendDir, 'src/db/pgOrm.ts'));
   const modelFiles = globSync('src/models/{appModels,coreModels}/*.{js,ts}', {
     cwd: backendDir,
-    absolute: true,
-  });
+  }).map((file) => resolve(backendDir, file));
   assert.equal(modelFiles.length, 20);
   for (const file of modelFiles) require(file);
 
