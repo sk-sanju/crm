@@ -2,19 +2,18 @@
   "name": "idurar-erp-crm",
   "version": "4.1.0",
   "engines": {
-    "npm": "10.2.4",
-    "node": "20.9.0"
+    "npm": ">=10",
+    "node": ">=24"
   },
   "scripts": {
-    "start": "tsx src/server.ts",
+    "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts --exclude public/",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs test/setup/*.test.mjs",
-    "production": "NODE_ENV=production",
+    "production": "node scripts/start-prod.mjs",
     "setup": "tsx src/setup/setup.ts",
     "seed:sample": "tsx src/setup/seedSample.ts",
-    "upgrade": "node src/setup/upgrade.js",
     "reset": "tsx src/setup/reset.ts"
   },
   "dependencies": {

@@ -4,6 +4,7 @@
 
 // FS is a built in module to node that let's us read files from the system we're running on
 const fs = require('fs');
+const path = require('path');
 
 const currency = require('currency.js');
 
@@ -14,13 +15,14 @@ declare const moment: (input: string | Date) => any;
 // inserting an SVG
 const icon = (name: string) => {
   try {
-    return fs.readFileSync(`./public/images/icons/${name}.svg`);
+    return fs.readFileSync(path.join(__dirname, 'public', 'images', 'icons', `${name}.svg`));
   } catch {
     return null;
   }
 };
 
-const image = (name: string) => fs.readFileSync(`./public/images/photos/${name}.jpg`);
+const image = (name: string) =>
+  fs.readFileSync(path.join(__dirname, 'public', 'images', 'photos', `${name}.jpg`));
 
 // Some details about the site
 const siteName = `Express.js / PostgreSQL / Rest Api`;

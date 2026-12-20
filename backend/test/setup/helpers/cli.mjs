@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { resolve } from 'node:path';
 import { backendDir } from '../../load-source.mjs';
 
-const tsxBin = resolve(backendDir, 'node_modules/.bin/tsx');
+const tsxCli = resolve(backendDir, 'node_modules/tsx/dist/cli.mjs');
 
 // Environment that never inherits a real DATABASE_URL/credentials from the developer's shell
 // or from backend/.env(.local): dotenv does not overwrite variables that are already set,
@@ -20,10 +20,10 @@ const cleanEnv = (overrides = {}) => ({
 // Runs `npm run setup` / `npm run reset` exactly as the owner would (tsx on the real script).
 const runScript = (script, env = {}) =>
   new Promise((done, fail) => {
-    const child = spawn(tsxBin, [resolve(backendDir, 'src/setup', script)], {
+    const child = spawn(process.execPath, [tsxCli, resolve(backendDir, 'src/setup', script)], {
       cwd: backendDir,
       env: cleanEnv(env),
-      shell: process.platform === 'win32',
+      shell: false,
     });
     let stdout = '';
     let stderr = '';

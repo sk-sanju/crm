@@ -1,11 +1,11 @@
 require('./registerAliases');
 const path = require('path');
 
-// Make sure we are running node 20+
+// Make sure we are running Node 24+ LTS
 const [major] = process.versions.node.split('.').map(parseFloat);
-if (major < 20) {
-  console.log('Please upgrade your node.js version at least 20 or greater. 👌\n ');
-  process.exit();
+if (major < 24) {
+  console.error('Node.js 24+ LTS is required to run this server.');
+  process.exit(1);
 }
 
 // import environmental variables from our .env files
