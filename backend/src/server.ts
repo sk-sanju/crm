@@ -8,16 +8,19 @@ if (major < 24) {
   process.exit(1);
 }
 
-// import environmental variables from our .env files
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
-require('dotenv').config({ path: path.join(__dirname, '..', '.env.local') });
+const { loadBackendEnv, validateEnv } = require('./config/env');
+loadBackendEnv(path.join(__dirname, '..'));
+
+try {
+  validateEnv();
+} catch (error: unknown) {
+  const err = error as { message?: string };
+  console.error(`🚫 ${err?.message || 'Environment validation failed.'}`);
+  process.exit(1);
+}
 
 const { isConfigured, connectDatabase } = require('./config/database');
 const { registerModels } = require('./models/utils/registerModels');
-
-if (!process.env.JWT_SECRET) {
-  console.error('🚫 JWT_SECRET is not set. Logins will fail until it is configured.');
-}
 
 registerModels({ modelsDir: path.join(__dirname, 'models') });
 

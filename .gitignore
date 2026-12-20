@@ -1,2 +1,5 @@
 migration/backups/
 migration/baseline/
+.env
+.env.*
+!.env.example

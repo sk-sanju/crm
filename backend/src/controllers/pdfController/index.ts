@@ -145,11 +145,11 @@ async function renderPdfWithChrome(
 const { loadSettings } = require('@/middlewares/settings');
 const useLanguage = require('@/locale/useLanguage');
 const { useMoney, useDate } = require('@/settings');
+const { loadBackendEnv } = require('@/config/env');
 
 const pugFiles = ['invoice', 'offer', 'quote', 'payment'];
 
-require('dotenv').config({ path: path.join(__dirname, '..', '..', '..', '.env') });
-require('dotenv').config({ path: path.join(__dirname, '..', '..', '..', '.env.local') });
+loadBackendEnv(path.join(__dirname, '..', '..', '..'));
 
 module.exports.findChrome = findChrome;
 

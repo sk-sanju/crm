@@ -1,15 +1,41 @@
 // Real PostgreSQL for the setup tests: creates a throwaway database on the local
 // PostgreSQL server that the real models and real installer talk to, then drops it on teardown.
 import crypto from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { globSync } from 'glob';
 import { resolve } from 'node:path';
 import { backendDir, require } from '../../load-source.mjs';
 
+const dotenv = require('dotenv');
 const { Client } = require('pg');
 const database = require(resolve(backendDir, 'src/config/database.ts'));
 
-const ADMIN_URL =
-  process.env.TEST_PG_ADMIN_URL || 'postgresql://postgres:Sanjay123@localhost:5432/postgres';
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '[::1]']);
+
+function resolveTestAdminUrl() {
+  if (process.env.TEST_PG_ADMIN_URL) {
+    return process.env.TEST_PG_ADMIN_URL;
+  }
+  for (const envFile of ['.env.local', '.env']) {
+    const filePath = resolve(backendDir, envFile);
+    if (!existsSync(filePath)) continue;
+    const parsed = dotenv.parse(readFileSync(filePath, 'utf8'));
+    const candidate = String(parsed.DATABASE_URL || parsed.DATABASE || '').trim();
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (LOOPBACK_HOSTS.has(url.hostname.toLowerCase())) {
+        url.pathname = '/postgres';
+        return url.toString();
+      }
+    } catch {
+      // Ignore malformed local env URL
+    }
+  }
+  return 'postgresql://postgres:postgres@127.0.0.1:5432/postgres';
+}
+
+const ADMIN_URL = resolveTestAdminUrl();
 
 const loadModel = (relativePath) => require(resolve(backendDir, relativePath));
 
