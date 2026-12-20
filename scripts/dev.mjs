@@ -39,12 +39,15 @@ if (!existsSync(tsxCli) || !existsSync(viteCli)) {
   process.exit(1);
 }
 
+// Ignore child stdin in non-TTY / background runners so Vite and tsx do not block waiting for input.
+const childStdio = process.stdin.isTTY ? 'inherit' : ['ignore', 'inherit', 'inherit'];
+
 const children = [
   {
     name: 'backend',
     proc: spawn(process.execPath, [tsxCli, 'watch', 'src/server.ts', '--exclude', 'public/'], {
       cwd: backendDir,
-      stdio: 'inherit',
+      stdio: childStdio,
       shell: false,
     }),
   },
@@ -52,7 +55,7 @@ const children = [
     name: 'frontend',
     proc: spawn(process.execPath, [viteCli], {
       cwd: frontendDir,
-      stdio: 'inherit',
+      stdio: childStdio,
       shell: false,
     }),
   },
