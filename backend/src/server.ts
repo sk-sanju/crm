@@ -1,5 +1,4 @@
 require('./registerAliases');
-const { globSync } = require('glob');
 const path = require('path');
 
 // Make sure we are running node 20+
@@ -14,31 +13,13 @@ require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 require('dotenv').config({ path: path.join(__dirname, '..', '.env.local') });
 
 const { isConfigured, connectDatabase } = require('./config/database');
+const { registerModels } = require('./models/utils/registerModels');
 
 if (!process.env.JWT_SECRET) {
   console.error('🚫 JWT_SECRET is not set. Logins will fail until it is configured.');
 }
 
-// Discovery must work from both `src/` (dev) and `dist/` (built), and from any
-// working directory. Prefer `.ts` over `.js` when both exist during migration.
-const modelFilesByBasename = new Map();
-const modelFiles = globSync('**/*.{js,ts}', {
-  cwd: path.join(__dirname, 'models'),
-  absolute: true,
-  ignore: ['utils/**'],
-});
-
-for (const filePath of modelFiles) {
-  const basename = path.basename(filePath, path.extname(filePath));
-  const previous = modelFilesByBasename.get(basename);
-  if (!previous || (!previous.endsWith('.ts') && filePath.endsWith('.ts'))) {
-    modelFilesByBasename.set(basename, filePath);
-  }
-}
-
-for (const filePath of modelFilesByBasename.values()) {
-  require(filePath);
-}
+registerModels({ modelsDir: path.join(__dirname, 'models') });
 
 if (isConfigured()) {
   connectDatabase().catch((error: unknown) => {
