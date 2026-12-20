@@ -138,7 +138,11 @@ const schema = Joi.object({
   currency: Joi.string().trim().max(10).allow(''),
 });
 
-const statusByCode: Record<string, number> = { ALREADY_INSTALLED: 409, IN_PROGRESS: 409 };
+const statusByCode: Record<string, number> = {
+  ALREADY_INSTALLED: 409,
+  IN_PROGRESS: 409,
+  INVALID_PASSWORD: 400,
+};
 
 const runSetup = async (req: Request, res: Response) => {
   const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });

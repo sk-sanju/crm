@@ -1,12 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const { generate: uniqueId } = require('shortid');
 
 const { getPool, withTransaction } = require('../config/database');
 const { Types } = require('../db/pgOrm');
 const Admin = require('../models/coreModels/Admin');
 const AdminPassword = require('../models/coreModels/AdminPassword');
 const Setting = require('../models/coreModels/Setting');
+const { validatePasswordStrength } = require('../utils/passwordPolicy');
 
 import type { PoolClient } from 'pg';
 
@@ -135,8 +135,12 @@ async function install(
         throw new SetupError('ALREADY_INSTALLED', 'Application is already installed.');
       }
 
-      const salt = uniqueId();
-      const hash = new AdminPassword().generateHash(salt, password);
+      const passwordError = validatePasswordStrength(password);
+      if (passwordError) {
+        throw new SetupError('INVALID_PASSWORD', passwordError);
+      }
+
+      const hash = await new AdminPassword().generateHash(password);
 
       const admin = await new Admin({
         email,
@@ -148,8 +152,9 @@ async function install(
 
       await new AdminPassword({
         password: hash,
+        passwordAlgo: 'argon2id',
         emailVerified: true,
-        salt,
+        salt: '',
         user: admin._id,
       }).save({ session: client });
 

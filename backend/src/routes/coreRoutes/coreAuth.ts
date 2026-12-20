@@ -42,7 +42,7 @@ const loginLimiter = rateLimit({
   handler: rateLimitHandler('Too many login attempts. Please try again later.'),
 });
 
-const passwordResetLimiter = rateLimit({
+const forgetPasswordLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
   standardHeaders: 'draft-7',
@@ -50,18 +50,35 @@ const passwordResetLimiter = rateLimit({
   handler: rateLimitHandler('Too many password reset requests. Please try again later.'),
 });
 
+const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimitHandler('Too many password reset submissions. Please try again later.'),
+});
+
+const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  handler: rateLimitHandler('Too many token refresh attempts. Please try again later.'),
+});
+
 router.route('/setup/status').get(catchErrors(setup.setupStatus));
 router.route('/setup').post(setupLimiter, catchErrors(setup.runSetup));
 
 router.route('/login').post(loginLimiter, requireDatabase, catchErrors(adminAuth.login));
+router.route('/auth/refresh').post(refreshLimiter, requireDatabase, catchErrors(adminAuth.refreshToken));
 router
   .route('/forgetpassword')
-  .post(passwordResetLimiter, requireDatabase, catchErrors(adminAuth.forgetPassword));
+  .post(forgetPasswordLimiter, requireDatabase, catchErrors(adminAuth.forgetPassword));
 router
   .route('/resetpassword')
-  .post(passwordResetLimiter, requireDatabase, catchErrors(adminAuth.resetPassword));
+  .post(resetPasswordLimiter, requireDatabase, catchErrors(adminAuth.resetPassword));
 
-router.route('/logout').post(requireDatabase, adminAuth.isValidAuthToken, catchErrors(adminAuth.logout));
+router.route('/logout').post(requireDatabase, catchErrors(adminAuth.logout));
 
 module.exports = router;
 

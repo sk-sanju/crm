@@ -746,7 +746,11 @@ test('CRUD, stock, invoices, payments, quotes, sales orders, POS, dashboard, set
 
   const pwRes = await app.request('PATCH', '/api/admin/profile/password', {
     token,
-    body: { password: 'NewSecret123', passwordCheck: 'NewSecret123' },
+    body: {
+      currentPassword: validWizardPayload().password,
+      password: 'NewSecret123',
+      passwordCheck: 'NewSecret123',
+    },
   });
   assert.equal(pwRes.status, 200, pwRes.text);
 

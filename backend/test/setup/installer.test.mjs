@@ -81,10 +81,12 @@ test('first install creates the owner, working credentials and every default set
   assert.equal(String(credentials.user), String(admin._id));
   assert.equal(credentials.emailVerified, true);
   assert.equal(credentials.removed, false);
-  assert.deepEqual([...credentials.loggedSessions], []);
+  assert.equal(credentials.passwordAlgo, 'argon2id');
+  assert.match(credentials.password, /^\$argon2id\$/);
+  assert.deepEqual([...credentials.sessions], []);
   assert.notEqual(credentials.password, owner.password);
-  assert.equal(credentials.validPassword(credentials.salt, owner.password), true);
-  assert.equal(credentials.validPassword(credentials.salt, 'Wrong123'), false);
+  assert.equal(await credentials.validPassword(owner.password), true);
+  assert.equal(await credentials.validPassword('Wrong123'), false);
 
   const settings = await Setting.find({});
   assert.equal(settings.length, seedCount);

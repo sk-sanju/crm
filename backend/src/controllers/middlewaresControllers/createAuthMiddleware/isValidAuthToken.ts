@@ -1,9 +1,21 @@
-const jwt = require('jsonwebtoken');
-
 const mongoose = require('@/db/pgOrm');
+const {
+  extractBearerToken,
+  verifyAccessToken,
+  pruneAndCapSessions,
+} = require('./sessionHelpers');
 
 import type { Request, Response, NextFunction } from 'express';
-import type { AuthenticatedRequest } from '@/types/common';
+import type { AuthSessionRecord } from '@/models/coreModels/AdminPassword';
+
+const unauthorized = (res: Response, message: string) =>
+  res.status(401).json({
+    success: false,
+    result: null,
+    message,
+    errorCode: 'UNAUTHORIZED',
+    jwtExpired: true,
+  });
 
 const isValidAuthToken = async (
   req: Request,
@@ -11,70 +23,44 @@ const isValidAuthToken = async (
   next: NextFunction,
   { userModel, jwtSecret = 'JWT_SECRET' }: { userModel: string; jwtSecret?: string }
 ) => {
-  try {
-    const UserPassword = mongoose.model(userModel + 'Password');
-    const User = mongoose.model(userModel);
+  const UserPassword = mongoose.model(userModel + 'Password');
+  const User = mongoose.model(userModel);
 
-    // const token = req.cookies[`token_${cloud._id}`];
-    const authHeader = req.headers['authorization'];
-    const token = authHeader && authHeader.split(' ')[1]; // Extract the token
-
-    if (!token)
-      return res.status(401).json({
-        success: false,
-        result: null,
-        message: 'No authentication token, authorisation denied.',
-        jwtExpired: true,
-      });
-
-    const verified = jwt.verify(token, process.env[jwtSecret]);
-
-    if (!verified)
-      return res.status(401).json({
-        success: false,
-        result: null,
-        message: 'Token verification failed, authorisation denied.',
-        jwtExpired: true,
-      });
-
-    const userPasswordPromise = UserPassword.findOne({ user: verified.id, removed: false });
-    const userPromise = User.findOne({ _id: verified.id, removed: false });
-
-    const [user, userPassword] = await Promise.all([userPromise, userPasswordPromise]);
-
-    if (!user)
-      return res.status(401).json({
-        success: false,
-        result: null,
-        message: "User doesn't exist, authorisation denied.",
-        jwtExpired: true,
-      });
-
-    const { loggedSessions } = userPassword;
-
-    if (!loggedSessions.includes(token))
-      return res.status(401).json({
-        success: false,
-        result: null,
-        message: 'User is already logged out, please log in again. Authorisation denied.',
-        jwtExpired: true,
-      });
-    else {
-      const reqUserName = userModel.toLowerCase();
-      (req as unknown as Record<string, unknown>)[reqUserName] = user;
-      next();
-    }
-  } catch (error: unknown) {
-    const err = error as { message?: string };
-    return res.status(500).json({
-      success: false,
-      result: null,
-      message: err?.message,
-      error: err,
-      controller: 'isValidAuthToken',
-      jwtExpired: true,
-    });
+  const token = extractBearerToken(req);
+  if (!token) {
+    return unauthorized(res, 'No authentication token, authorisation denied.');
   }
+
+  let verified: { id?: string; sid?: string };
+  try {
+    verified = verifyAccessToken(token, jwtSecret);
+  } catch {
+    return unauthorized(res, 'Token verification failed, authorisation denied.');
+  }
+
+  if (!verified?.id || !verified?.sid) {
+    return unauthorized(res, 'Invalid authentication token, authorisation denied.');
+  }
+
+  const [user, userPassword] = await Promise.all([
+    User.findOne({ _id: verified.id, removed: false }),
+    UserPassword.findOne({ user: verified.id, removed: false }),
+  ]);
+
+  if (!user || !user.enabled || !userPassword) {
+    return unauthorized(res, 'Account unavailable or disabled, authorisation denied.');
+  }
+
+  const activeSessions: AuthSessionRecord[] = pruneAndCapSessions(userPassword.sessions);
+  const matchingSession = activeSessions.find((s) => s.sid === verified.sid);
+  if (!matchingSession) {
+    return unauthorized(res, 'Session expired or logged out, please log in again.');
+  }
+
+  const reqUserName = userModel.toLowerCase();
+  (req as unknown as Record<string, unknown>)[reqUserName] = user;
+  (req as unknown as Record<string, unknown>).authSessionId = verified.sid;
+  return next();
 };
 
 module.exports = isValidAuthToken;
