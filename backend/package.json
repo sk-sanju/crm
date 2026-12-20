@@ -1,5 +1,5 @@
 {
-  "name": "idurar-erp-crm",
+  "name": "xeno-crm-backend",
   "version": "4.1.0",
   "engines": {
     "npm": ">=10",
@@ -55,15 +55,7 @@
     "typescript": "^7.0.2"
   },
   "main": "dist/server.js",
-  "author": "IDURAR",
-  "email": "hello@idurarapp.com",
-  "license": "Fair-code License",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/idurar/idurar-erp-crm/.git"
-  },
-  "bugs": {
-    "url": "https://github.com/idurar/idurar-erp-crm//issues"
-  },
-  "homepage": "https://github.com/idurar/idurar-erp-crm/#readme"
+  "author": "Xenotrix Technologies <support@xenotrix.in>",
+  "license": "AGPL-3.0-only",
+  "homepage": "https://www.xenotrix.in"
 }

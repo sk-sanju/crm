@@ -48,8 +48,8 @@ All frontend source files are `.ts`/`.tsx`; `vite.config.ts` replaces the old `v
 main.tsx
   createRoot(...).render(<RootApp/>)
 RootApp.tsx
-  BrowserRouter > Provider(store) > Suspense > IdurarOs
-IdurarOs.tsx
+  BrowserRouter > Provider(store) > Suspense > XenoOs
+XenoOs.tsx
   useSelector(selectAuth) → isLoggedIn?
     false → Localization > AuthRouter  (login, forgot, reset, 404)
     true  → Localization > AppContextProvider > Suspense > ErpApp
@@ -147,7 +147,7 @@ if (auth) axios.defaults.headers.common['Authorization'] = `Bearer ${auth.curren
 
 | Context | Provider location | Used for |
 | --- | --- | --- |
-| `AppContext` | `IdurarOs.tsx` | nav menu collapse, active app group, app default/open actions |
+| `AppContext` | `XenoOs.tsx` | nav menu collapse, active app group, app default/open actions |
 | `CrudContext` | `DefaultLayout/index.tsx` | side panel, edit box, read box, delete modal, advanced box; actions `panel`, `collapsedBox`, `modal`, `readBox`, `editBox`, `advancedBox` |
 | `ErpContext` | `ErpLayout/index.tsx` | ERP-specific panels and delete modal |
 | `AdavancedCrudContext` | specialized modules | alternate panel state (misspelling is in the code) |

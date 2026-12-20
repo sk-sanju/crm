@@ -3,7 +3,7 @@
 # launch-pos-kiosk.sh
 #
 # Launches Chrome (or Edge) in kiosk + kiosk-printing mode pointed at the
-# IDURAR POS so receipts print directly to the default thermal printer with
+# XenoCRM POS so receipts print directly to the default thermal printer with
 # no browser print-dialogue window.
 #
 # Requires Chrome/Edge to NOT already be running under a normal user profile,

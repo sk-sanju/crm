@@ -5,13 +5,13 @@ const sendMail = async ({
   email,
   name,
   link,
-  idurar_app_email,
+  fromEmail,
   subject = 'Verify your email | Xenotrix Technologies',
 }: {
   email: string;
   name: string;
   link: string;
-  idurar_app_email: string;
+  fromEmail: string;
   subject?: string;
   type?: string;
   emailToken?: string;
@@ -23,7 +23,7 @@ const sendMail = async ({
 
   const resend = new Resend(apiKey);
   const { data, error } = await resend.emails.send({
-    from: idurar_app_email,
+    from: fromEmail,
     to: email,
     subject,
     html: passwordVerfication({ name, link }),

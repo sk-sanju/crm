@@ -89,13 +89,13 @@ test('seed files: the keys consumed by money, date and email code exist', () => 
     'cent_precision',
     'zero_format',
     // settings/useDate.ts
-    'idurar_app_date_format',
+    'xeno_app_date_format',
     // keys the installer fills from the wizard
-    'idurar_app_email',
-    'idurar_app_company_email',
-    'idurar_app_timezone',
-    'idurar_app_country',
-    'idurar_app_language',
+    'xeno_app_email',
+    'xeno_app_company_email',
+    'xeno_app_timezone',
+    'xeno_app_country',
+    'xeno_app_language',
     'company_name',
   ];
   for (const key of required) assert.ok(keys.has(key), `missing default setting ${key}`);

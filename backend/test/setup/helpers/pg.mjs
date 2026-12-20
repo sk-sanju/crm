@@ -52,7 +52,7 @@ const coreModels = () => ({
 });
 
 const startPostgres = async () => {
-  const dbName = `idurar_test_${crypto.randomBytes(6).toString('hex')}`;
+  const dbName = `xeno_test_${crypto.randomBytes(6).toString('hex')}`;
   const adminClient = new Client({ connectionString: ADMIN_URL });
   await adminClient.connect();
   await adminClient.query(`CREATE DATABASE "${dbName}"`);

@@ -6,7 +6,6 @@ const distDir = path.join(backendDir, 'dist');
 
 const assets = [
   ['src/setup/defaultSettings', 'setup/defaultSettings'],
-  ['src/setup/setupConfig.json', 'setup/setupConfig.json'],
   ['src/pdf', 'pdf'],
   ['src/locale/translation', 'locale/translation'],
   ['src/public', 'public'],

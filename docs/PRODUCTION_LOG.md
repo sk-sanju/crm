@@ -1,6 +1,6 @@
 # Production Hardening Log
 
-This log records every phase of bringing the Xenotrix / IDURAR ERP/CRM/POS repository to production-grade reliability, security, observability, and deployability.
+This log records every phase of bringing the Xenotrix ERP/CRM/POS repository to production-grade reliability, security, observability, and deployability.
 
 ## Approved Decision Gates (2026-12-20)
 
@@ -35,7 +35,7 @@ This log records every phase of bringing the Xenotrix / IDURAR ERP/CRM/POS repos
 | `frontend` | `npm run typecheck` | PASS (`tsc 5.9.3`) | `18.23s` | 0 errors |
 | `frontend` | `npm run lint` | PASS | `16.35s` | `--max-warnings 0`; note `.eslintrc.cjs` disables `no-explicit-any`, `no-unused-vars`, `exhaustive-deps` |
 | `frontend` | `npm test` | PASS (`8` files, `22/22`) | `13.25s` (`10.95s` runner) | Vitest `5.1.2` |
-| `frontend` | `npm run build` | PASS | `5.17s` (`2.99s` Vite) | Chunk warning: `IdurarOs` (`522.01 kB`); bakes `"undefinedapi/"` when `VITE_BACKEND_SERVER` is unset |
+| `frontend` | `npm run build` | PASS | `5.17s` (`2.99s` Vite) | Chunk warning: `522.01 kB` main chunk; bakes `"undefinedapi/"` when `VITE_BACKEND_SERVER` is unset |
 | `frontend` | `npm audit --package-lock-only` | FAIL (`exit 1`) | — | All: `13` (`0` critical, `1` high `react-router`, `12` moderate). Prod (`--omit=dev`): `2` (`1` high `react-router`, `1` moderate) |
 
 ### Changes (Phase 0)

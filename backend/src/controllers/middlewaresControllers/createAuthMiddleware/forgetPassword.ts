@@ -73,7 +73,7 @@ const forgetPassword = async (req: Request, res: Response, { userModel }: { user
   ).exec();
 
   const settings = useAppSettings();
-  const baseUrl = checkAndCorrectURL(settings['idurar_base_url']);
+  const baseUrl = checkAndCorrectURL(settings['xeno_base_url']);
   const link = `${baseUrl}/resetpassword/${user._id}/${rawResetToken}`;
 
   await sendMail({
@@ -81,7 +81,7 @@ const forgetPassword = async (req: Request, res: Response, { userModel }: { user
     name: user.name,
     link,
     subject: 'Reset your password | Xenotrix Technologies',
-    idurar_app_email: settings['idurar_app_email'],
+    fromEmail: settings['xeno_app_email'],
     type: 'passwordVerfication',
   });
 

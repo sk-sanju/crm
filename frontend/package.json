@@ -1,6 +1,7 @@
 {
-  "name": "idurar-erp-crm",
+  "name": "xeno-crm-frontend",
   "version": "5.1.1",
+  "license": "AGPL-3.0-only",
   "engines": {
     "node": ">=24",
     "npm": ">=10"

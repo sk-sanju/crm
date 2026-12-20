@@ -86,7 +86,7 @@ async function renderPdfWithChrome(
   absoluteHtml: string,
   absoluteTarget: string
 ): Promise<void> {
-  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'idurar-chrome-'));
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xeno-chrome-'));
   const fileUrl = pathToFileURL(absoluteHtml).href;
   const args = [
     '--headless=new',
@@ -184,7 +184,7 @@ module.exports.generatePdf = async (
   }
 
   const settings = await loadSettings();
-  const selectedLang = settings['idurar_app_language'];
+  const selectedLang = settings['xeno_app_language'];
   const translate = useLanguage({ selectedLang });
 
   const {

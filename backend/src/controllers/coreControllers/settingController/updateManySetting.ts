@@ -1,27 +1,50 @@
 const mongoose = require('@/db/pgOrm');
+const { canonicalSettingKey, settingKeyCandidates } = require('@/settings/settingAliases');
 
 const Model = mongoose.model('Setting');
 
 import type { Request, Response } from 'express';
 
 const updateManySetting = async (req: Request, res: Response) => {
-  // req/body = [{settingKey:"",settingValue}]
   let settingsHasError = false;
   const updateDataArray = [];
-  const { settings } = req.body;
+  const { settings } = req.body || {};
+
+  if (!Array.isArray(settings)) {
+    return res.status(400).json({
+      success: false,
+      result: null,
+      message: 'settings array is required.',
+      errorCode: 'VALIDATION_ERROR',
+    });
+  }
 
   for (const setting of settings) {
-    if (!setting.hasOwnProperty('settingKey') || !setting.hasOwnProperty('settingValue')) {
+    if (
+      !setting ||
+      !Object.prototype.hasOwnProperty.call(setting, 'settingKey') ||
+      !Object.prototype.hasOwnProperty.call(setting, 'settingValue')
+    ) {
       settingsHasError = true;
       break;
     }
 
-    const { settingKey, settingValue } = setting;
+    const rawKey = String(setting.settingKey);
+    const { settingValue } = setting;
+    const candidates = settingKeyCandidates(rawKey);
+    const canonical = canonicalSettingKey(rawKey);
 
     updateDataArray.push({
       updateOne: {
-        filter: { settingKey: settingKey },
-        update: { settingValue: settingValue },
+        filter: {
+          settingKey: candidates.length > 1 ? { $in: candidates } : candidates[0],
+          removed: false,
+          isPrivate: false,
+        },
+        update: {
+          settingKey: canonical,
+          settingValue,
+        },
       },
     });
   }
@@ -48,13 +71,13 @@ const updateManySetting = async (req: Request, res: Response) => {
       result: null,
       message: 'No settings found by to update',
     });
-  } else {
-    return res.status(200).json({
-      success: true,
-      result: [],
-      message: 'we update all settings',
-    });
   }
+
+  return res.status(200).json({
+    success: true,
+    result: [],
+    message: 'we update all settings',
+  });
 };
 
 module.exports = updateManySetting;

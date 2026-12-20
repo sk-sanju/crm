@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Layout, Typography } from 'antd';
-import logo from '@/style/images/idurar-crm-erp.svg';
+import logo from '@/style/images/xenotrix-crm-erp.svg';
 import {
   getCachedCompanyLogoRaw,
   getCachedCompanyName,

@@ -1,16 +1,16 @@
 const mongoose = require('@/db/pgOrm');
+const { normalizeSettingDocs } = require('@/settings/settingAliases');
 
 const Model = mongoose.model('Setting');
 
 const listAllSettings = async () => {
   try {
-    //  Query the database for a list of all results
     const result = await Model.find({
       removed: false,
     }).exec();
 
     if (result.length > 0) {
-      return result;
+      return normalizeSettingDocs(result);
     } else {
       return [];
     }

@@ -113,12 +113,12 @@ test('wizard answers end up in the settings the app reads', async () => {
     currency: 'EUR',
   });
 
-  assert.equal(await settingValue('idurar_app_email'), 'jane@example.com');
-  assert.equal(await settingValue('idurar_app_company_email'), 'jane@example.com');
+  assert.equal(await settingValue('xeno_app_email'), 'jane@example.com');
+  assert.equal(await settingValue('xeno_app_company_email'), 'jane@example.com');
   assert.equal(await settingValue('company_name'), 'Acme Ltd');
-  assert.equal(await settingValue('idurar_app_country'), 'France');
-  assert.equal(await settingValue('idurar_app_timezone'), 'Europe/Paris');
-  assert.equal(await settingValue('idurar_app_language'), 'fr_fr');
+  assert.equal(await settingValue('xeno_app_country'), 'France');
+  assert.equal(await settingValue('xeno_app_timezone'), 'Europe/Paris');
+  assert.equal(await settingValue('xeno_app_language'), 'fr_fr');
   assert.equal(await settingValue('default_currency_code'), 'EUR');
 });
 
@@ -127,9 +127,9 @@ test('optional wizard answers left empty keep the seeded defaults', async () => 
 
   assert.equal(await settingValue('company_name'), 'COMPANY Name');
   assert.equal(await settingValue('default_currency_code'), 'USD');
-  assert.equal(await settingValue('idurar_app_language'), 'en_us');
-  assert.equal(await settingValue('idurar_app_timezone'), null);
-  assert.equal(await settingValue('idurar_app_country'), null);
+  assert.equal(await settingValue('xeno_app_language'), 'en_us');
+  assert.equal(await settingValue('xeno_app_timezone'), null);
+  assert.equal(await settingValue('xeno_app_country'), null);
 });
 
 test('a fresh install is immediately usable: settings load, money/date format, first document numbers', async () => {
@@ -165,7 +165,7 @@ test('installing twice is refused and leaves the first installation untouched', 
   const admin = await Admin.findOne({});
   assert.equal(admin.email, 'jane@example.com');
   assert.equal(
-    await Setting.countDocuments({ settingKey: 'idurar_app_email', settingValue: 'jane@example.com' }),
+    await Setting.countDocuments({ settingKey: 'xeno_app_email', settingValue: 'jane@example.com' }),
     1
   );
 });
@@ -267,7 +267,7 @@ test('a conflicting settings batch is rolled back atomically, without touching u
 });
 
 test('broken seed files abort before anything is written or locked', async (t) => {
-  const seedDir = mkdtempSync(join(tmpdir(), 'idurar-seed-'));
+  const seedDir = mkdtempSync(join(tmpdir(), 'xeno-seed-'));
   t.after(() => rmSync(seedDir, { recursive: true, force: true }));
   const withSeed = (files) => {
     rmSync(seedDir, { recursive: true, force: true });
@@ -294,7 +294,7 @@ test('broken seed files abort before anything is written or locked', async (t) =
 });
 
 test('seed errors name the offending file', () => {
-  const seedDir = mkdtempSync(join(tmpdir(), 'idurar-seed-'));
+  const seedDir = mkdtempSync(join(tmpdir(), 'xeno-seed-'));
   try {
     writeFileSync(join(seedDir, 'finance.json'), '[]');
     assert.throws(() => loadDefaultSettings({}, seedDir), /finance\.json contains no settings/);

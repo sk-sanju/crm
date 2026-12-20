@@ -6,8 +6,8 @@ const useAppSettings = () => {
   const normalizedBaseUrl = String(frontendCandidate).trim().replace(/\/+$/, '');
 
   return {
-    idurar_app_email: process.env.RESEND_FROM_EMAIL || 'noreply@xenotrix.com',
-    idurar_base_url: normalizedBaseUrl || 'http://localhost:3000',
+    xeno_app_email: process.env.RESEND_FROM_EMAIL || 'noreply@xenotrix.com',
+    xeno_base_url: normalizedBaseUrl || 'http://localhost:3000',
   };
 };
 

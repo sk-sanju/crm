@@ -365,10 +365,10 @@ test('useAppSettings builds SPA base URL from FRONTEND_URL or CORS_ORIGINS rathe
   process.env.FRONTEND_URL = 'https://spa.example.com/';
   process.env.CORS_ORIGINS = 'https://other.example.com';
   process.env.PUBLIC_SERVER_FILE = 'https://api.example.com:8888/';
-  assert.equal(useAppSettings().idurar_base_url, 'https://spa.example.com');
+  assert.equal(useAppSettings().xeno_base_url, 'https://spa.example.com');
 
   delete process.env.FRONTEND_URL;
-  assert.equal(useAppSettings().idurar_base_url, 'https://other.example.com');
+  assert.equal(useAppSettings().xeno_base_url, 'https://other.example.com');
 });
 
 test('updateProfilePassword verifies currentPassword, enforces policy, revokes other sessions, and password-update enforces self-access', async () => {

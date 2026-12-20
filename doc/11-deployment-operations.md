@@ -69,7 +69,7 @@ require('dotenv').config({ path: '.env.local' });
 
 | Key | Required | Purpose / example |
 | --- | --- | --- |
-| `DATABASE` | Yes, unless using first-run web setup | Mongo URI including database name, e.g. `mongodb://127.0.0.1:27017/idurar`. Currently commented out in `.env`. Without it, the backend starts in setup mode and connects only after `POST /api/setup` supplies a URL. |
+| `DATABASE` | Yes, unless using first-run web setup | Mongo URI including database name, e.g. `mongodb://127.0.0.1:27017/xenocrm`. Currently commented out in `.env`. Without it, the backend starts in setup mode and connects only after `POST /api/setup` supplies a URL. |
 | `JWT_SECRET` | Yes | Long random secret, e.g. `openssl rand -hex 32`. Replace `your_private_jwt_secret_key`. Rotating it invalidates all existing sessions. |
 | `PORT` | No | API port; defaults to `8888`. |
 | `NODE_ENV` | No | `.env` currently sets `production`. `npm run production` only sets this variable and then exits; it does **not** start the server. |
@@ -81,7 +81,7 @@ require('dotenv').config({ path: '.env.local' });
 Example backend `.env.local` (after removing duplicates from `.env`):
 
 ```dotenv
-DATABASE="mongodb://127.0.0.1:27017/idurar"
+DATABASE="mongodb://127.0.0.1:27017/xenocrm"
 JWT_SECRET="replace-with-a-long-random-value"
 PUBLIC_SERVER_FILE="https://erp.example.com/"
 RESEND_API="re_..."
@@ -106,7 +106,7 @@ DOWNLOAD_BASE_URL = VITE_BACKEND_SERVER + 'download/'
 BASE_URL = VITE_BACKEND_SERVER
 ```
 
-So a missing trailing slash produces URLs like `https://hostapi/`. Also note `WEBSITE_URL` is hard-coded to `http://cloud.idurarapp.com/` when `PROD` is true; change that source file if production links must point at your domain.
+So a missing trailing slash produces URLs like `https://hostapi/`. Also note `WEBSITE_URL` is hard-coded to `https://www.xenotrix.in/` when `PROD` is true; change that source file if production links must point at your domain.
 
 ### 3.3 Local vs secret files
 
@@ -155,11 +155,11 @@ npm run preview                    # optional local smoke test of dist
 A PM2-style start, executed from `backend/`:
 
 ```bash
-pm2 start dist/server.js --name idurar-api
+pm2 start dist/server.js --name xeno-crm-api
 pm2 save
 ```
 
-With systemd, set `WorkingDirectory=/srv/idurar/backend`, `ExecStart=/usr/bin/node dist/server.js`, and `Environment=NODE_ENV=production`. Run `npm run build` on deploy; the built server resolves model globs, Pug templates, and download/upload directories relative to `dist/`, so the shell CWD no longer affects discovery. `.env`/`.env.local` are still read from the `backend/` package root.
+With systemd, set `WorkingDirectory=/srv/xenocrm/backend`, `ExecStart=/usr/bin/node dist/server.js`, and `Environment=NODE_ENV=production`. Run `npm run build` on deploy; the built server resolves model globs, Pug templates, and download/upload directories relative to `dist/`, so the shell CWD no longer affects discovery. `.env`/`.env.local` are still read from the `backend/` package root.
 
 ---
 
@@ -184,7 +184,7 @@ server {
     listen 443 ssl http2;
     server_name erp.example.com;
 
-    root /srv/idurar/frontend/dist;
+    root /srv/xenocrm/frontend/dist;
     index index.html;
 
     ssl_certificate     /etc/letsencrypt/live/erp.example.com/fullchain.pem;
@@ -261,15 +261,15 @@ STAMP=$(date +%Y%m%d-%H%M%S)
 
 # MongoDB (use the same URI your backend uses)
 mongodump --uri "$DATABASE" \
-  --archive=/backups/idurar-db-$STAMP.archive.gz --gzip
+  --archive=/backups/xeno-db-$STAMP.archive.gz --gzip
 
 # Uploaded files and generated PDFs
-tar -czf /backups/idurar-files-$STAMP.tar.gz \
-  -C /srv/idurar/backend/src public/uploads public/download
+tar -czf /backups/xeno-files-$STAMP.tar.gz \
+  -C /srv/xenocrm/backend/src public/uploads public/download
 
 # Config (encrypt this archive)
-tar -czf /backups/idurar-config-$STAMP.tar.gz \
-  -C /srv/idurar backend/.env backend/.env.local frontend/.env
+tar -czf /backups/xeno-config-$STAMP.tar.gz \
+  -C /srv/xenocrm backend/.env backend/.env.local frontend/.env
 ```
 
 Schedule daily (or more often if invoice volume is high), retain at least 7 daily and 12 monthly copies, and copy them off the application host.
@@ -281,13 +281,13 @@ Test on a scratch database first; `--drop` is destructive.
 ```bash
 # DATABASE must be set in the restore shell (same URI the backend uses)
 mongorestore --uri "$DATABASE" \
-  --archive=/backups/idurar-db-YYYYMMDD-HHMMSS.archive.gz --gzip --drop
+  --archive=/backups/xeno-db-YYYYMMDD-HHMMSS.archive.gz --gzip --drop
 ```
 
 Then:
 
 ```bash
-tar -xzf /backups/idurar-files-YYYYMMDD-HHMMSS.tar.gz -C /srv/idurar/backend/src
+tar -xzf /backups/xeno-files-YYYYMMDD-HHMMSS.tar.gz -C /srv/xenocrm/backend/src
 ```
 
 Verify: login, settings load, client/invoice/payment counts match, company logo resolves, and an invoice PDF downloads. Restart the API after restoring files. PDFs are regenerated on each request and written to disk; there is no in-memory PDF cache in this code.
