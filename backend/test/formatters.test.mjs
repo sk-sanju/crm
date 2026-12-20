@@ -10,7 +10,7 @@ const settings = {
   thousand_sep: ',',
   cent_precision: 2,
   zero_format: true,
-  idurar_app_date_format: 'DD/MM/YYYY',
+  xeno_app_date_format: 'DD/MM/YYYY',
 };
 
 const useMoney = require(resolve(backendDir, 'src/settings/useMoney.ts'));

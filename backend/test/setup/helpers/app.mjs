@@ -12,12 +12,13 @@ const startApp = async () => {
   });
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
 
-  const request = async (method, path, { body, token } = {}) => {
+  const request = async (method, path, { body, token, headers = {} } = {}) => {
     const response = await fetch(baseUrl + path, {
       method,
       headers: {
         ...(body ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...headers,
       },
       body: body ? JSON.stringify(body) : undefined,
     });
@@ -28,7 +29,7 @@ const startApp = async () => {
     } catch {
       // non-JSON body: tests can inspect `text`
     }
-    return { status: response.status, body: json, text };
+    return { status: response.status, body: json, text, headers: response.headers };
   };
 
   const close = () =>
@@ -37,7 +38,7 @@ const startApp = async () => {
       server.closeAllConnections();
     });
 
-  return { request, close };
+  return { baseUrl, request, close };
 };
 
 const validWizardPayload = (overrides = {}) => ({

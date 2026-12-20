@@ -105,7 +105,9 @@ test('an unexpected database failure returns 500, leaves nothing behind, and can
     const { status, body } = await app.request('POST', '/api/setup', { body: validWizardPayload() });
     assert.equal(status, 500);
     assert.equal(body.success, false);
-    assert.match(body.message, /failCommand/);
+    assert.equal(body.errorCode, 'SETUP_ERROR');
+    assert.ok(body.requestId);
+    assert.equal(String(body.message || '').includes('failCommand'), false);
     assert.deepEqual(await countAll(), { admins: 0, passwords: 0, settings: 0 });
   } finally {
     await clearFailpoints();
@@ -127,15 +129,16 @@ test('the wizard installs the owner and settings, then the owner can log in and 
   const company = await models.Setting.findOne({ settingKey: 'company_name' });
   assert.equal(company.settingValue, 'Acme Ltd');
 
-  // Wrong credentials are rejected with the right reason.
+  // Wrong credentials and unknown email return uniform 401 without enumeration.
   const wrongPassword = await app.request('POST', '/api/login', {
     body: { email: payload.email, password: 'Wrong12345' },
   });
-  assert.equal(wrongPassword.status, 403);
+  assert.equal(wrongPassword.status, 401);
   const unknownEmail = await app.request('POST', '/api/login', {
     body: { email: 'nobody@example.com', password: payload.password },
   });
-  assert.equal(unknownEmail.status, 404);
+  assert.equal(unknownEmail.status, 401);
+  assert.equal(wrongPassword.body.message, unknownEmail.body.message);
 
   // The credentials typed in the wizard work, and the token opens the protected API.
   const login = await app.request('POST', '/api/login', {

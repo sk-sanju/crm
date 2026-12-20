@@ -14,12 +14,12 @@ export interface MoneyFormatSettings {
 }
 
 export interface AppSettings {
-  idurar_app_date_format?: string;
-  idurar_app_language?: string;
-  idurar_app_country?: string | null;
-  idurar_app_timezone?: string | null;
-  idurar_app_email?: string | null;
-  idurar_app_company_email?: string | null;
+  xeno_app_date_format?: string;
+  xeno_app_language?: string;
+  xeno_app_country?: string | null;
+  xeno_app_timezone?: string | null;
+  xeno_app_email?: string | null;
+  xeno_app_company_email?: string | null;
   [key: string]: SettingValue;
 }
 

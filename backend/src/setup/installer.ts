@@ -1,13 +1,12 @@
 const fs = require('fs');
 const path = require('path');
-const { globSync } = require('glob');
-const { generate: uniqueId } = require('shortid');
 
 const { getPool, withTransaction } = require('../config/database');
 const { Types } = require('../db/pgOrm');
 const Admin = require('../models/coreModels/Admin');
 const AdminPassword = require('../models/coreModels/AdminPassword');
 const Setting = require('../models/coreModels/Setting');
+const { validatePasswordStrength } = require('../utils/passwordPolicy');
 
 import type { PoolClient } from 'pg';
 
@@ -27,7 +26,9 @@ class SetupError extends Error {
 const isInstalled = async () => (await Admin.countDocuments({})) > 0;
 
 function loadDefaultSettings(overrides: Record<string, unknown> = {}, settingsDir: string = SETTINGS_DIR) {
-  const files = globSync('**/*.json', { cwd: settingsDir, absolute: true });
+  const files = fs
+    .globSync('**/*.json', { cwd: settingsDir })
+    .map((filePath: string) => path.resolve(settingsDir, filePath));
   if (files.length === 0) {
     throw new SetupError('SETTINGS_DIR_MISSING', `No default settings files found in ${settingsDir}.`);
   }
@@ -114,11 +115,11 @@ async function install(
 ) {
   const settingData = loadDefaultSettings(
     {
-      idurar_app_email: email,
-      idurar_app_company_email: email,
-      idurar_app_timezone: timezone || undefined,
-      idurar_app_country: country || undefined,
-      idurar_app_language: language || 'en_us',
+      xeno_app_email: email,
+      xeno_app_company_email: email,
+      xeno_app_timezone: timezone || undefined,
+      xeno_app_country: country || undefined,
+      xeno_app_language: language || 'en_us',
       company_name: companyName || undefined,
       default_currency_code: currency || undefined,
     },
@@ -134,8 +135,12 @@ async function install(
         throw new SetupError('ALREADY_INSTALLED', 'Application is already installed.');
       }
 
-      const salt = uniqueId();
-      const hash = new AdminPassword().generateHash(salt, password);
+      const passwordError = validatePasswordStrength(password);
+      if (passwordError) {
+        throw new SetupError('INVALID_PASSWORD', passwordError);
+      }
+
+      const hash = await new AdminPassword().generateHash(password);
 
       const admin = await new Admin({
         email,
@@ -147,8 +152,9 @@ async function install(
 
       await new AdminPassword({
         password: hash,
+        passwordAlgo: 'argon2id',
         emailVerified: true,
-        salt,
+        salt: '',
         user: admin._id,
       }).save({ session: client });
 

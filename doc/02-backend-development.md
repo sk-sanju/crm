@@ -282,7 +282,7 @@ To change a PDF: edit the Pug template (layout/CSS/logo/fields) or `settings/use
 
 ## 12. Email and AI hooks
 
-- Password reset: `forgetPassword.ts` generates a `shortid` reset token, stores it in `AdminPassword.resetToken`, builds `<base_url>/resetpassword/<userId>/<token>` using `settings/useAppSettings.ts` defaults (`noreply@idurarapp.com`, `https://cloud.idurarapp.com`), and sends via Resend. The base URL is hard-coded in code, not read from DB settings.
+- Password reset: `forgetPassword.ts` generates a `shortid` reset token, stores it in `AdminPassword.resetToken`, builds `<base_url>/resetpassword/<userId>/<token>` using `settings/useAppSettings.ts` defaults (`noreply@xenotrix.com`, `https://www.xenotrix.in/`), and sends via Resend. The base URL is hard-coded in code, not read from DB settings.
 - `invoiceController/sendMail.ts` in this snapshot is a stub: `POST /api/invoice/mail` returns `{success:true, message:'Please Upgrade to Premium  Version to have full features'}` and sends nothing.
 - `OPENAI_API_KEY` is read at boot but no AI feature is implemented.
 

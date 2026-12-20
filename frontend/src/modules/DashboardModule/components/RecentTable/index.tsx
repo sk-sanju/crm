@@ -8,7 +8,7 @@ import { useDispatch } from 'react-redux';
 import { erp } from '@/redux/erp/actions';
 import useLanguage from '@/locale/useLanguage';
 import { useNavigate } from 'react-router-dom';
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import { downloadPdfDocument } from '@/request';
 
 export default function RecentTable({ ...props }: any) {
   const translate = useLanguage();
@@ -44,7 +44,7 @@ export default function RecentTable({ ...props }: any) {
     navigate(`/${entity}/update/${record._id}`);
   };
   const handleDownload = (record: any) => {
-    window.open(`${DOWNLOAD_BASE_URL}${entity}/${entity}-${record._id}.pdf`, '_blank');
+    void downloadPdfDocument(entity, record._id);
   };
 
   dataTableColumns = [

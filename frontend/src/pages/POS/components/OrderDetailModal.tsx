@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Divider, Modal, Popconfirm, Space, Tag, Table, Tooltip, Typography } from 'antd';
 import type { ColumnType } from 'antd/es/table';
 import { DeleteOutlined, FilePdfOutlined, FileTextOutlined, ReloadOutlined } from '@ant-design/icons';
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import { downloadPdfDocument } from '@/request';
 import type { PosOrder } from '../types';
 import { formatMoney, formatPosDateTime, orderTypeLabel } from '../utils';
 
@@ -214,7 +214,11 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             </Button>
             <Button
               icon={<FilePdfOutlined />}
-              onClick={() => window.open(`${DOWNLOAD_BASE_URL}invoice/invoice-${invoiceId}.pdf`, '_blank')}
+              onClick={() => {
+                if (invoiceId) {
+                  void downloadPdfDocument('invoice', invoiceId);
+                }
+              }}
             >
               Invoice PDF
             </Button>

@@ -1,81 +1,91 @@
-const Joi = require('joi');
-
-const mongoose = require('@/db/pgOrm');
-
-const checkAndCorrectURL = require('./checkAndCorrectURL');
-const sendMail = require('./sendMail');
-const shortid = require('shortid');
-const { loadSettings } = require('@/middlewares/settings');
-
-const { useAppSettings } = require('@/settings');
-
+import crypto from 'node:crypto';
 import type { Request, Response } from 'express';
 
+const Joi = require('joi');
+const mongoose = require('@/db/pgOrm');
+const checkAndCorrectURL = require('./checkAndCorrectURL');
+const sendMail = require('./sendMail');
+const { useAppSettings } = require('@/settings');
+const { RESET_TOKEN_TTL_MS, sha256Hex } = require('./sessionHelpers');
+
+const forgetPasswordSchema = Joi.object({
+  email: Joi.string()
+    .trim()
+    .lowercase()
+    .email({ tlds: { allow: false } })
+    .max(254)
+    .required(),
+});
+
+const UNIFORM_FORGET_RESPONSE = {
+  success: true,
+  result: null,
+  message: 'If an account matches that email, a password reset link has been sent.',
+};
+
 const forgetPassword = async (req: Request, res: Response, { userModel }: { userModel: string }) => {
-  const UserPassword = mongoose.model(userModel + 'Password');
-  const User = mongoose.model(userModel);
-  const { email } = req.body;
-
-  // validate
-  const objectSchema = Joi.object({
-    email: Joi.string()
-      .email({ tlds: { allow: true } })
-      .required(),
-  });
-
-  const { error, value } = objectSchema.validate({ email });
-  if (error) {
-    return res.status(409).json({
+  if (!String(process.env.RESEND_API || '').trim()) {
+    return res.status(503).json({
       success: false,
       result: null,
-      error: error,
-      message: 'Invalid email.',
-      errorMessage: error.message,
+      message: 'Password reset email is not configured on this server.',
+      errorCode: 'EMAIL_NOT_CONFIGURED',
     });
   }
 
-  const user = await User.findOne({ email: email, removed: false });
-  const databasePassword = await UserPassword.findOne({ user: user._id, removed: false });
-
-  // console.log(user);
-  if (!user)
-    return res.status(404).json({
+  const { error, value } = forgetPasswordSchema.validate(req.body || {}, { stripUnknown: true });
+  if (error) {
+    return res.status(400).json({
       success: false,
       result: null,
-      message: 'No account with this email has been registered.',
+      message: 'A valid email address is required.',
+      errorCode: 'VALIDATION_ERROR',
     });
+  }
 
-  const resetToken = shortid.generate();
+  const UserPassword = mongoose.model(userModel + 'Password');
+  const User = mongoose.model(userModel);
+
+  const user = await User.findOne({ email: value.email, removed: false });
+  if (!user || !user.enabled) {
+    return res.status(200).json(UNIFORM_FORGET_RESPONSE);
+  }
+
+  const databasePassword = await UserPassword.findOne({ user: user._id, removed: false });
+  if (!databasePassword) {
+    return res.status(200).json(UNIFORM_FORGET_RESPONSE);
+  }
+
+  const rawResetToken = crypto.randomBytes(32).toString('hex');
+  const resetTokenHash = sha256Hex(rawResetToken);
+  const resetTokenExpiresAt = new Date(Date.now() + RESET_TOKEN_TTL_MS).toISOString();
+
   await UserPassword.findOneAndUpdate(
-    { user: user._id },
-    { resetToken },
+    { user: user._id, removed: false },
     {
-      new: true,
-    }
+      $set: {
+        resetToken: null,
+        resetTokenHash,
+        resetTokenExpiresAt,
+      },
+    },
+    { new: true }
   ).exec();
 
   const settings = useAppSettings();
-  const idurar_app_email = settings['idurar_app_email'];
-  const idurar_base_url = settings['idurar_base_url'];
-
-  const url = checkAndCorrectURL(idurar_base_url);
-
-  const link = url + '/resetpassword/' + user._id + '/' + resetToken;
+  const baseUrl = checkAndCorrectURL(settings['xeno_base_url']);
+  const link = `${baseUrl}/resetpassword/${user._id}/${rawResetToken}`;
 
   await sendMail({
-    email,
+    email: user.email,
     name: user.name,
     link,
     subject: 'Reset your password | Xenotrix Technologies',
-    idurar_app_email,
+    fromEmail: settings['xeno_app_email'],
     type: 'passwordVerfication',
   });
 
-  return res.status(200).json({
-    success: true,
-    result: null,
-    message: 'Check your email inbox , to reset your password',
-  });
+  return res.status(200).json(UNIFORM_FORGET_RESPONSE);
 };
 
 module.exports = forgetPassword;

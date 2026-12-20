@@ -1,8 +1,14 @@
+const { getAllowedCorsOrigins } = require('@/config/cors');
+
 const useAppSettings = () => {
-  let settings: Record<string, string> = {};
-  settings['idurar_app_email'] = 'noreply@xenotrix.com';
-  settings['idurar_base_url'] = process.env.PUBLIC_SERVER_FILE || 'http://localhost:3000';
-  return settings;
+  const frontendCandidate =
+    process.env.FRONTEND_URL || getAllowedCorsOrigins(process.env)[0] || 'http://localhost:3000';
+  const normalizedBaseUrl = String(frontendCandidate).trim().replace(/\/+$/, '');
+
+  return {
+    xeno_app_email: process.env.RESEND_FROM_EMAIL || 'noreply@xenotrix.com',
+    xeno_base_url: normalizedBaseUrl || 'http://localhost:3000',
+  };
 };
 
 module.exports = useAppSettings;

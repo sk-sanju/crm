@@ -19,8 +19,6 @@ import useLanguage from '@/locale/useLanguage';
 import { dataForTable } from '@/utils/dataStructure';
 import { useMoney, useDate } from '@/settings';
 
-import { generate as uniqueId } from 'shortid';
-
 import { useCrudContext } from '@/context/crud';
 
 function AddNewItem({ config }: any) {
@@ -206,11 +204,11 @@ export default function DataTable({ config, extra = [] }: any) {
             allowClear
             style={{ width: '100%', maxWidth: 220 }}
           />,
-          <Button onClick={handelDataTableLoad} key={`${uniqueId()}`} icon={<RedoOutlined />}>
+          <Button onClick={handelDataTableLoad} key="refresh" icon={<RedoOutlined />}>
             {translate('Refresh')}
           </Button>,
 
-          <AddNewItem key={`${uniqueId()}`} config={config} />,
+          <AddNewItem key="add-new" config={config} />,
         ]}
         style={{
           padding: '0 0 20px',

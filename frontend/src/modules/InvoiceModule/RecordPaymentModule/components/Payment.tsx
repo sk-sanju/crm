@@ -4,8 +4,6 @@ import { Button, Row, Col, Descriptions, Tag, Divider } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import { FileTextOutlined, CloseCircleOutlined } from '@ant-design/icons';
 
-import { generate as uniqueId } from 'shortid';
-
 import { useMoney } from '@/settings';
 
 import RecordPayment from './RecordPayment';
@@ -52,7 +50,7 @@ export default function Payment({ config, currentItem }: any) {
         tags={<span>{currentErp.paymentStatus && translate(currentErp.paymentStatus)}</span>}
         extra={[
           <Button
-            key={`${uniqueId()}`}
+            key="cancel"
             onClick={() => {
               navigate(`/${entity.toLowerCase()}`);
             }}
@@ -61,7 +59,7 @@ export default function Payment({ config, currentItem }: any) {
             {translate('Cancel')}
           </Button>,
           <Button
-            key={`${uniqueId()}`}
+            key="show-invoice"
             onClick={() => navigate(`/invoice/read/${currentErp._id}`)}
             icon={<FileTextOutlined />}
           >

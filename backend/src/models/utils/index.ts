@@ -1,16 +1,17 @@
+const fs = require('fs');
 const path = require('path');
 const { basename, extname } = path;
-const { globSync } = require('glob');
 
 // Resolve discovery relative to this file so it works in `src/` (dev) and
 // `dist/` (built) regardless of the process working directory. During the
 // migration both extensions can coexist: prefer `.ts` and dedupe by basename.
 const modelsRoot = path.join(__dirname, '..');
-const allModelFiles = globSync('**/*.{js,ts}', {
-  cwd: modelsRoot,
-  absolute: true,
-  ignore: ['utils/**'],
-});
+const allModelFiles = fs
+  .globSync('**/*.{js,ts}', {
+    cwd: modelsRoot,
+    exclude: ['utils/**', '**/*.d.ts'],
+  })
+  .map((filePath: string) => path.resolve(modelsRoot, filePath));
 
 const modelNames = new Set<string>();
 const seenByBasename = new Map<string, string>();
@@ -24,10 +25,12 @@ for (const filePath of allModelFiles) {
 }
 const modelsFiles = [...modelNames];
 
-const appModelFiles = globSync('*.{js,ts}', {
-  cwd: path.join(modelsRoot, 'appModels'),
-  absolute: true,
-});
+const appModelsRoot = path.join(modelsRoot, 'appModels');
+const appModelFiles = fs
+  .globSync('*.{js,ts}', {
+    cwd: appModelsRoot,
+  })
+  .map((filePath: string) => path.resolve(appModelsRoot, filePath));
 
 const appModelNames = new Set<string>(
   appModelFiles.map((filePath: string) => String(basename(filePath, extname(filePath))))

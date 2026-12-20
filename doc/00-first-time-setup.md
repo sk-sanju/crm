@@ -1,12 +1,12 @@
 # 00 — First-Time Setup
 
-> **Scope:** This document describes the end-to-end first-time setup flow for IDURAR ERP/CRM v4.1.0. It replaces all previous setup documentation. If you find setup instructions in other doc files, they are superseded by this one.
+> **Scope:** This document describes the end-to-end first-time setup flow for XenoCRM v4.1.0. It replaces all previous setup documentation. If you find setup instructions in other doc files, they are superseded by this one.
 
 ---
 
 ## 1. Overview
 
-IDURAR is a **single-owner, single-database** application. Setup happens once per database and does two things:
+XenoCRM is a **single-owner, single-database** application. Setup happens once per database and does two things:
 
 1. Creates the **owner (admin) account** in MongoDB.
 2. Seeds **default settings** (company, money format, finance, app settings) into MongoDB.
@@ -28,8 +28,8 @@ Before running setup:
 ### MongoDB connection string format
 
 ```
-mongodb://localhost:27017/idurar
-mongodb+srv://user:pass@cluster.xxxxx.mongodb.net/idurar?retryWrites=true&w=majority
+mongodb://localhost:27017/xenocrm
+mongodb+srv://user:pass@cluster.xxxxx.mongodb.net/xenocrm?retryWrites=true&w=majority
 ```
 
 The committed `backend/.env` includes an example `DATABASE` value. Uncomment or replace it with your own URI.
@@ -43,7 +43,7 @@ The committed `backend/.env` includes an example `DATABASE` value. Uncomment or 
 Edit `backend/.env` (or set server environment variables):
 
 ```bash
-DATABASE = "mongodb://localhost:27017/idurar"
+DATABASE = "mongodb://localhost:27017/xenocrm"
 JWT_SECRET = "your_strong_random_secret"
 NODE_ENV = "development"
 ```
@@ -145,7 +145,7 @@ Example response when not configured:
     "configured": false,
     "connected": false,
     "connectionError": "DATABASE environment variable is not set.",
-    "app": { "name": "IDURAR", "version": "4.1.0" }
+    "app": { "name": "XenoCRM", "version": "4.1.0" }
   },
   "message": "MongoDB URL required"
 }
@@ -179,7 +179,7 @@ Example response when configured but MongoDB unreachable:
 | Setup code | `backend/src/setup/setup.ts` (CLI), `backend/src/setup/installer.ts` (shared logic), `backend/src/setup/reset.ts` (CLI reset) |
 | Setup HTTP API | `backend/src/controllers/coreControllers/setup.ts` (`GET /api/setup/status`, `POST /api/setup`) |
 | Frontend wizard | `frontend/src/pages/Setup.tsx` |
-| Frontend boot check | `frontend/src/apps/IdurarOs.tsx` |
+| Frontend boot check | `frontend/src/apps/XenoOs.tsx` |
 
 ### Settings seed files
 

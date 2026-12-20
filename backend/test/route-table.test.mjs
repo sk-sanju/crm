@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { existsSync, globSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
 import test from 'node:test';
-import { globSync } from 'glob';
 import { backendDir, require } from './load-source.mjs';
 
 const modelNames = (dir) =>

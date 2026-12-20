@@ -12,6 +12,8 @@ const {
 
 import type { Request, Response } from 'express';
 
+const { getRequestId } = require('@/handlers/errorHandlers');
+
 const appInfo = { name: 'Xenotrix Technologies', version: '4.1.0' };
 
 const errorFor = (error: unknown) => {
@@ -29,7 +31,7 @@ const errorFor = (error: unknown) => {
   if (err.message && err.message.includes('Invalid DATABASE_URL')) {
     return 'Invalid DATABASE_URL url. Use postgresql:// or postgres://.';
   }
-  return err.message || 'Unexpected error.';
+  return 'Unexpected database connection error.';
 };
 
 const getDatabaseUrlSafe = () => maskDatabaseUrl(getDatabaseUrl());
@@ -136,7 +138,11 @@ const schema = Joi.object({
   currency: Joi.string().trim().max(10).allow(''),
 });
 
-const statusByCode: Record<string, number> = { ALREADY_INSTALLED: 409, IN_PROGRESS: 409 };
+const statusByCode: Record<string, number> = {
+  ALREADY_INSTALLED: 409,
+  IN_PROGRESS: 409,
+  INVALID_PASSWORD: 400,
+};
 
 const runSetup = async (req: Request, res: Response) => {
   const { error, value } = schema.validate(req.body, { abortEarly: false, stripUnknown: true });
@@ -206,11 +212,14 @@ const runSetup = async (req: Request, res: Response) => {
         message: setupErr.message,
       });
     }
+    const requestId = getRequestId(req);
+    console.error('[setup]', { requestId, code: setupErr.code, message: setupErr.message });
     return res.status(500).json({
       success: false,
       result: null,
-      message: setupErr.message || 'Unexpected setup error.',
-      controller: 'runSetup',
+      message: 'Unexpected setup error.',
+      errorCode: 'SETUP_ERROR',
+      requestId,
     });
   }
 };

@@ -14,6 +14,7 @@ const authReducer = (state: any = INITIAL_STATE, action: any): Record<string, an
         ...state,
         isLoggedIn: false,
         isLoading: true,
+        isSuccess: false,
       };
     case actionTypes.REQUEST_FAILED:
       return INITIAL_STATE;
@@ -27,22 +28,17 @@ const authReducer = (state: any = INITIAL_STATE, action: any): Record<string, an
       };
 
     case actionTypes.REGISTER_SUCCESS:
+    case actionTypes.RESET_PASSWORD_SUCCESS:
       return {
-        current: null,
+        current: {},
         isLoggedIn: false,
         isLoading: false,
         isSuccess: true,
       };
-    case actionTypes.LOGOUT_SUCCESS:
-      return INITIAL_STATE;
 
+    case actionTypes.LOGOUT_SUCCESS:
     case actionTypes.LOGOUT_FAILED:
-      return {
-        current: action.payload,
-        isLoggedIn: true,
-        isLoading: false,
-        isSuccess: true,
-      };
+      return INITIAL_STATE;
 
     default:
       return state;

@@ -1,44 +1,28 @@
 require('./registerAliases');
-const { globSync } = require('glob');
 const path = require('path');
 
-// Make sure we are running node 20+
+// Make sure we are running Node 24+ LTS
 const [major] = process.versions.node.split('.').map(parseFloat);
-if (major < 20) {
-  console.log('Please upgrade your node.js version at least 20 or greater. 👌\n ');
-  process.exit();
+if (major < 24) {
+  console.error('Node.js 24+ LTS is required to run this server.');
+  process.exit(1);
 }
 
-// import environmental variables from our .env files
-require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
-require('dotenv').config({ path: path.join(__dirname, '..', '.env.local') });
+const { loadBackendEnv, validateEnv } = require('./config/env');
+loadBackendEnv(path.join(__dirname, '..'));
 
-const { isConfigured, connectDatabase } = require('./config/database');
-
-if (!process.env.JWT_SECRET) {
-  console.error('🚫 JWT_SECRET is not set. Logins will fail until it is configured.');
+try {
+  validateEnv();
+} catch (error: unknown) {
+  const err = error as { message?: string };
+  console.error(`🚫 ${err?.message || 'Environment validation failed.'}`);
+  process.exit(1);
 }
 
-// Discovery must work from both `src/` (dev) and `dist/` (built), and from any
-// working directory. Prefer `.ts` over `.js` when both exist during migration.
-const modelFilesByBasename = new Map();
-const modelFiles = globSync('**/*.{js,ts}', {
-  cwd: path.join(__dirname, 'models'),
-  absolute: true,
-  ignore: ['utils/**'],
-});
+const { isConfigured, connectDatabase, disconnectDatabase } = require('./config/database');
+const { registerModels } = require('./models/utils/registerModels');
 
-for (const filePath of modelFiles) {
-  const basename = path.basename(filePath, path.extname(filePath));
-  const previous = modelFilesByBasename.get(basename);
-  if (!previous || (!previous.endsWith('.ts') && filePath.endsWith('.ts'))) {
-    modelFilesByBasename.set(basename, filePath);
-  }
-}
-
-for (const filePath of modelFilesByBasename.values()) {
-  require(filePath);
-}
+registerModels({ modelsDir: path.join(__dirname, 'models') });
 
 if (isConfigured()) {
   connectDatabase().catch((error: unknown) => {
@@ -57,6 +41,60 @@ const server = app.listen(app.get('port'), () => {
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : app.get('port');
   console.log(`Express running → On PORT : ${port}`);
+});
+
+let shuttingDown = false;
+
+async function shutdown(signalOrReason: string, exitCode: number) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`[server] Shutting down (${signalOrReason})...`);
+
+  const forceTimer = setTimeout(() => {
+    console.error('[server] Forced exit after shutdown timeout.');
+    process.exit(exitCode || 1);
+  }, 10000);
+  forceTimer.unref();
+
+  try {
+    await new Promise<void>((resolve) => {
+      server.close(() => resolve());
+      if (typeof server.closeAllConnections === 'function') {
+        server.closeAllConnections();
+      }
+    });
+  } catch (err: unknown) {
+    const e = err as { message?: string };
+    console.error('[server] Error closing HTTP server:', e?.message || err);
+  }
+
+  try {
+    await disconnectDatabase();
+  } catch (err: unknown) {
+    const e = err as { message?: string };
+    console.error('[server] Error disconnecting database:', e?.message || err);
+  }
+
+  clearTimeout(forceTimer);
+  process.exit(exitCode);
+}
+
+process.on('SIGTERM', () => {
+  void shutdown('SIGTERM', 0);
+});
+process.on('SIGINT', () => {
+  void shutdown('SIGINT', 0);
+});
+
+process.on('unhandledRejection', (reason: unknown) => {
+  const err = reason as { message?: string };
+  console.error('[fatal] Unhandled rejection:', err?.message || reason);
+  void shutdown('unhandledRejection', 1);
+});
+
+process.on('uncaughtException', (error: Error) => {
+  console.error('[fatal] Uncaught exception:', error?.message || error);
+  void shutdown('uncaughtException', 1);
 });
 
 export {};

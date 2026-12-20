@@ -44,7 +44,7 @@ flowchart TB
 ## 2. Repository layout
 
 ```text
-idurar-erp-crm/
+xeno-crm/
 ├── backend/
 │   ├── .env                          # runtime config (committed placeholders; `.env` wins duplicates)
 │   ├── .env.local                    # runtime config (gitignored; only fills keys missing from `.env`)
@@ -76,7 +76,7 @@ idurar-erp-crm/
     ├── vite.config.ts                # alias @ → src, dev server :3000, /api proxy
     └── src/
         ├── main.tsx → RootApp.tsx    # BrowserRouter + Redux Provider + Suspense
-        ├── apps/                     # IdurarOs (auth gate), ErpApp (shell), Header, Navigation
+        ├── apps/                     # XenoOs (auth gate), ErpApp (shell), Header, Navigation
         ├── router/                   # routes.tsx, AppRouter, AuthRouter
         ├── pages/                    # screen-level config + composition
         ├── modules/                  # CrudModule, ErpPanelModule, InvoiceModule, AuthModule...
@@ -131,7 +131,7 @@ Note that `cors` reflects any origin (`origin: true`) with credentials. Recommen
 ```mermaid
 flowchart TD
   M[main.tsx] --> R[RootApp.tsx<br/>BrowserRouter + Provider + Suspense]
-  R --> O[IdurarOs.tsx]
+  R --> O[XenoOs.tsx]
   O -->|isLoggedIn = false| AR[AuthRouter<br/>/login, /forgetpassword, /resetpassword/:userId/:resetToken]
   O -->|isLoggedIn = true| L[Localization + AppContextProvider]
   L --> E[ErpApp.tsx]
@@ -228,7 +228,7 @@ sequenceDiagram
 1. `GET /api/setting/listAll` returns all `Setting` docs (`removed: false`).
 2. `settingsAction.list()` groups them into `{ app_settings: {...}, company_settings: {...}, money_format_settings: {...}, ... }`.
 3. The grouped object is written to `localStorage.settings` and dispatched to the Redux `settings` slice.
-4. `useMoney()` / `useDate()` read from the Redux settings selectors for display. `useLanguage()` does **not** read `app_settings.idurar_app_language`; it currently emits Title Case from the key and ignores translation dictionaries.
+4. `useMoney()` / `useDate()` read from the Redux settings selectors for display. `useLanguage()` does **not** read `app_settings.xeno_app_language`; it currently emits Title Case from the key and ignores translation dictionaries.
 5. Backend PDF rendering reloads settings from MongoDB via `loadSettings()` — it does **not** use the browser cache.
 
 **Implication:** changing a setting from another browser session or directly in MongoDB will not update an already-open SPA until settings are reloaded (re-login/reload).

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master, dev]
+    branches: [main, master, dev]
   pull_request:
-    branches: [master, dev]
+    branches: [main, master, dev]
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -12,8 +12,22 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (Node 20)
+    name: Backend (Node 24 + Postgres 18)
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: crm
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: '.nvmrc'
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -29,8 +43,59 @@ jobs:
         run: npm ci
         working-directory: backend
 
+      - name: Typecheck backend
+        run: npm run typecheck
+        working-directory: backend
+
+      - name: Test backend (unit + Postgres integration)
+        run: npm test
+        working-directory: backend
+        env:
+          TEST_PG_ADMIN_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+
+      - name: Build backend
+        run: npm run build
+        working-directory: backend
+
+      - name: Verify compiled server fail-fast and boot health
+        working-directory: backend
+        shell: bash
+        run: |
+          if DATABASE_URL="" DATABASE="" JWT_SECRET="" node dist/server.js >/tmp/crm-failfast.log 2>&1; then
+            echo "Expected compiled server to fail fast when DATABASE_URL and JWT_SECRET are unset"
+            cat /tmp/crm-failfast.log
+            exit 1
+          fi
+
+          NODE_ENV=production \
+          PORT=18888 \
+          DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/crm \
+          JWT_SECRET=ci-test-secret-key-with-at-least-32-bytes-length \
+          PUBLIC_SERVER_FILE=http://127.0.0.1:18888 \
+          node scripts/start-prod.mjs >/tmp/crm-backend.log 2>&1 &
+          SERVER_PID=$!
+
+          cleanup() {
+            kill "$SERVER_PID" 2>/dev/null || true
+            wait "$SERVER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          for _ in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:18888/api/setup/status >/tmp/setup-status.json; then
+              cat /tmp/crm-backend.log
+              cat /tmp/setup-status.json
+              exit 0
+            fi
+            sleep 0.5
+          done
+
+          echo "Backend failed health check on /api/setup/status"
+          cat /tmp/crm-backend.log || true
+          exit 1
+
   frontend:
-    name: Frontend (Node 20)
+    name: Frontend (Node 24)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -39,7 +104,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: '.nvmrc'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
@@ -59,6 +124,18 @@ jobs:
         run: npm test
         working-directory: frontend
 
+      - name: Verify production build fails without VITE_BACKEND_SERVER
+        working-directory: frontend
+        shell: bash
+        run: |
+          if VITE_BACKEND_SERVER="" npm run build >/tmp/fe-missing-env.log 2>&1; then
+            echo "Expected production build to reject missing VITE_BACKEND_SERVER"
+            cat /tmp/fe-missing-env.log
+            exit 1
+          fi
+
       - name: Build frontend
         run: npm run build
         working-directory: frontend
+        env:
+          VITE_BACKEND_SERVER: http://localhost:8888/

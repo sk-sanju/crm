@@ -1,6 +1,5 @@
 const mongoose = require('@/db/pgOrm');
-const bcrypt = require('bcryptjs');
-const { generate: uniqueId } = require('shortid');
+const { validatePasswordStrength } = require('@/utils/passwordPolicy');
 
 import type { Request, Response } from 'express';
 
@@ -11,61 +10,70 @@ const updatePassword = async (userModel: string, req: Request, res: Response) =>
   const userProfile = (req as unknown as Record<string, unknown>)[reqUserName] as {
     _id: string;
     email: string;
-    name: string;
-    surname: string;
-    photo?: string;
     role?: string;
-    enabled?: boolean;
   };
 
-  let { password } = req.body as { password?: string };
-
-  if (!password || password.length < 8)
-    return res.status(400).json({
-      msg: 'The password needs to be at least 8 characters long.',
-    });
-
-  const isDemo = process.env.DEMO === 'true';
-
-  if (isDemo || userProfile.email === 'admin@admin.com') {
+  if (String(req.params.id) !== String(userProfile._id)) {
     return res.status(403).json({
       success: false,
       result: null,
-      message: "you couldn't update demo password",
+      message: 'You are not authorized to update another user password.',
+      errorCode: 'FORBIDDEN',
     });
   }
 
-  const salt = uniqueId();
-
-  const passwordHash = bcrypt.hashSync(salt + password);
-
-  const UserPasswordData = {
-    password: passwordHash,
-    salt: salt,
-  };
-
-  const resultPassword = await UserPassword.findOneAndUpdate(
-    { user: req.params.id, removed: false },
-    { $set: UserPasswordData },
-    {
-      new: true, // return the new result instead of the old one
-    }
-  ).exec();
-
-  // Code to handle the successful response
-
-  if (!resultPassword) {
-    return res.status(403).json({
+  const { password } = (req.body || {}) as { password?: string };
+  const policyError = validatePasswordStrength(password);
+  if (policyError) {
+    return res.status(400).json({
       success: false,
       result: null,
-      message: "User Password couldn't save correctly",
+      message: policyError,
+      errorCode: 'VALIDATION_ERROR',
+    });
+  }
+
+  const existing = await UserPassword.findOne({ user: userProfile._id, removed: false });
+  if (!existing) {
+    return res.status(404).json({
+      success: false,
+      result: null,
+      message: 'Credentials record not found.',
+      errorCode: 'NOT_FOUND',
+    });
+  }
+
+  const passwordHash = await existing.generateHash(password as string);
+
+  const resultPassword = await UserPassword.findOneAndUpdate(
+    { user: userProfile._id, removed: false },
+    {
+      $set: {
+        password: passwordHash,
+        passwordAlgo: 'argon2id',
+        salt: '',
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        sessions: [],
+        loggedSessions: [],
+      },
+    },
+    { new: true }
+  ).exec();
+
+  if (!resultPassword) {
+    return res.status(500).json({
+      success: false,
+      result: null,
+      message: 'User password could not be saved.',
+      errorCode: 'INTERNAL_ERROR',
     });
   }
 
   return res.status(200).json({
     success: true,
     result: {},
-    message: 'we update the password by this id: ' + userProfile._id,
+    message: 'Password updated successfully.',
   });
 };
 

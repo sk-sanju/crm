@@ -56,7 +56,7 @@ const Taxes = Quote;
 | Login works once, then all tabs log out | Logout removes the current token from `loggedSessions`; another tab may still hold an old token | Log in again in that tab; consider pruning old sessions on login. |
 | Password reset for an unknown email returns `500` | `forgetPassword.ts` reads `user._id` before checking `!user` | Reorder the null check before the `AdminPassword` lookup (§3.4). |
 | `POST /api/resetpassword` with unknown `userId` returns `500` | `resetPassword.ts` reads `user.enabled` before checking `!user`; it also checks `!databasePassword || !user` too late | Check `user` and `databasePassword` before `user.enabled` or token comparison. |
-| Reset-email link points to `cloud.idurarapp.com` | `backend/src/settings/useAppSettings.ts` hardcodes the base URL | Change it to your deployment origin; also set `RESEND_API`. |
+| Reset-email link points to `cloud.XenoCRMapp.com` | `backend/src/settings/useAppSettings.ts` hardcodes the base URL | Change it to your deployment origin; also set `RESEND_API`. |
 | Settings value `false`, `0`, or `''` will not save | `updateBySettingKey` rejects falsy values with `if (!settingValue)` | Fix the guard (§3.3) or use `PATCH /api/setting/updateManySetting`. On `updateManySetting`, verify persisted value because `nMatched`/`matchedCount` handling can still produce 404 after a successful write. |
 | Labels appear as Title Case instead of dictionary text | `useLanguage.ts` has the dictionary lookup commented out | Re-enable translation lookup (§3.2) or accept the fallback. Backend PDF language is also hardcoded to `en_us`. |
 | `/` shows the invoice list, not a dashboard | `DashboardModule` exists but `routes.tsx` maps `/` to `Invoice` | Route `/` to `DashboardModule/index.tsx` if desired. |
@@ -113,7 +113,7 @@ const getLabel = (key) => {
 };
 ```
 
-For PDF text, update `backend/src/locale/useLanguage.ts`; it currently hardcodes `en_us` regardless of the `idurar_app_language` setting.
+For PDF text, update `backend/src/locale/useLanguage.ts`; it currently hardcodes `en_us` regardless of the `xeno_app_language` setting.
 
 ### 3.3 Allow falsy setting values
 
@@ -193,7 +193,7 @@ Then rebuild/restart and test from the real SPA origin. See [07-authentication-a
 ### 4.1 Baseline
 
 ```bash
-cd /path/to/idurar-erp-crm
+cd /path/to/xeno-crm
 git rev-parse --short HEAD
 git status --short
 node -v && npm -v
@@ -218,7 +218,7 @@ curl -s -X POST http://localhost:8888/api/login \
 # direct database checks (mongosh)
 db.admins.find({}, { email: 1, role: 1, enabled: 1 });
 db.adminpasswords.find({}, { emailVerified: 1, loggedSessions: 1 });
-db.settings.find({ settingKey: { $in: ['last_invoice_number', 'idurar_app_language'] } });
+db.settings.find({ settingKey: { $in: ['last_invoice_number', 'xeno_app_language'] } });
 ```
 
 Check the console for `Express running → On PORT : 8888`. If glob discovery silently registers nothing, confirm you started from `backend/`.

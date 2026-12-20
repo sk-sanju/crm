@@ -195,7 +195,7 @@ Use this when the entity needs line items, totals, PDF, or payments.
 | `SelectAsync` | `components/SelectAsync` | Loads all rows via `request.list` and displays colored tags |
 | `MultiStepSelectAsync` | `components/MultiStepSelectAsync` | Chained selects |
 | `useMoney()` | `settings/useMoney.tsx` | `moneyFormatter({amount})`, `amountFormatter`, symbol placement from settings |
-| `useDate()` | `settings/useDate.tsx` | `dateFormat` from `app_settings.idurar_app_date_format` (default `DD/MM/YYYY`) |
+| `useDate()` | `settings/useDate.tsx` | `dateFormat` from `app_settings.xeno_app_date_format` (default `DD/MM/YYYY`) |
 | `calculate` | `utils/calculate.ts` | `add/sub/multiply/divide` via `currency.js` |
 | `statusTagColor`, `tagColor`, `color` | `utils/*` | Status and tag colors |
 

@@ -1,11 +1,7 @@
-const singleStorageUpload = require('./singleStorageUpload');
-const LocalSingleStorage = require('./LocalSingleStorage');
-const img402Upload = require('./img402Upload');
+const localUpload = require('./localUpload');
 
 module.exports = {
-  singleStorageUpload,
-  LocalSingleStorage,
-  img402Upload,
+  localUpload,
 };
 
 export {};

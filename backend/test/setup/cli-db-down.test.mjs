@@ -6,7 +6,7 @@ const unreachable = 'postgresql://owner:s3cret-pass@127.0.0.1:1/crm';
 
 test('setup and reset explain an unreachable PostgreSQL and never print the password', async () => {
   const [setup, reset] = await Promise.all([
-    runScript('setup.ts', { DATABASE_URL: unreachable }),
+    runScript('setup.ts', { DATABASE_URL: unreachable, SETUP_ADMIN_EMAIL: 'owner@example.com' }),
     runScript('reset.ts', { DATABASE_URL: unreachable }),
   ]);
 

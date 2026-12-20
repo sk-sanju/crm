@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync, unlinkSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import test, { after, before } from 'node:test';
 import { backendDir, require } from './load-source.mjs';
 import { validWizardPayload } from './setup/helpers/app.mjs';
@@ -10,11 +11,14 @@ let pg;
 let server;
 let baseUrl;
 let token;
-const createdPdfPaths = [];
+let testStorageDir;
 
 before(async () => {
-  process.env.JWT_SECRET = 'test-secret';
+  process.env.JWT_SECRET = 'test-pdf-download-secret-0123456789abcdef';
   process.env.DATABASE = '';
+  testStorageDir = join(tmpdir(), `xeno-pdf-dl-test-${Date.now()}`);
+  mkdirSync(testStorageDir, { recursive: true });
+  process.env.STORAGE_DIR = testStorageDir;
   pg = await startPostgres();
   process.env.DATABASE_URL = pg.uri();
 
@@ -44,15 +48,14 @@ before(async () => {
 });
 
 after(async () => {
-  for (const pdfPath of createdPdfPaths) {
-    if (existsSync(pdfPath)) unlinkSync(pdfPath);
-  }
   await new Promise((done) => {
     server.close(done);
     server.closeAllConnections();
   });
   await disconnect();
   await pg.stop();
+  rmSync(testStorageDir, { recursive: true, force: true });
+  delete process.env.STORAGE_DIR;
 });
 
 test('findChrome locates a browser binary on this machine', () => {
@@ -92,11 +95,11 @@ test('GET /download/invoice/invoice-<id>.pdf generates and downloads a valid PDF
   assert.equal(invRes.status, 200);
   const invoiceId = (await invRes.json()).result._id;
 
-  const pdfPath = resolve(backendDir, `src/public/download/invoice/invoice-${invoiceId}.pdf`);
-  const htmlPath = resolve(backendDir, `src/public/download/invoice/invoice-${invoiceId}.html`);
-  createdPdfPaths.push(pdfPath);
+  const pdfPath = join(testStorageDir, 'pdf-cache', 'invoice', `invoice-${invoiceId}.pdf`);
 
-  const downloadRes = await fetch(`${baseUrl}/download/invoice/invoice-${invoiceId}.pdf`);
+  const downloadRes = await fetch(`${baseUrl}/download/invoice/invoice-${invoiceId}.pdf`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   assert.equal(downloadRes.status, 200);
   assert.match(downloadRes.headers.get('content-type') || '', /application\/pdf/i);
   assert.match(
@@ -107,9 +110,11 @@ test('GET /download/invoice/invoice-<id>.pdf generates and downloads a valid PDF
   const pdfBytes = Buffer.from(await downloadRes.arrayBuffer());
   assert.ok(pdfBytes.subarray(0, 5).toString('ascii') === '%PDF-', 'Response must start with %PDF-');
   assert.ok(pdfBytes.length > 1000, 'Generated PDF should not be empty');
-  assert.equal(existsSync(htmlPath), false, 'Temporary HTML file must be cleaned up');
+  assert.equal(existsSync(pdfPath), true, 'Generated PDF should reside in STORAGE_DIR/pdf-cache');
 
-  const badFilenameRes = await fetch(`${baseUrl}/download/invoice/not-a-valid-file.txt`);
+  const badFilenameRes = await fetch(`${baseUrl}/download/invoice/not-a-valid-file.txt`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
   assert.equal(badFilenameRes.status, 400);
 
   const deleteRes = await fetch(`${baseUrl}/api/invoice/delete/${invoiceId}`, {
@@ -118,6 +123,8 @@ test('GET /download/invoice/invoice-<id>.pdf generates and downloads a valid PDF
   });
   assert.equal(deleteRes.status, 200);
 
-  const deletedDownloadRes = await fetch(`${baseUrl}/download/invoice/invoice-${invoiceId}.pdf`);
-  assert.equal(deletedDownloadRes.status, 400);
+  const deletedDownloadRes = await fetch(`${baseUrl}/download/invoice/invoice-${invoiceId}.pdf`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  assert.equal(deletedDownloadRes.status, 404);
 });

@@ -8,7 +8,7 @@
   </p>
 </div>
 
-> **Architecture note:** Originally derived from IDURAR ERP/CRM (GNU AGPL-3.0), this repository has been migrated from MongoDB/Mongoose to **PostgreSQL** (`pg` + a custom Mongoose-compatible JSONB ORM in [pgOrm.ts](./backend/src/db/pgOrm.ts)) and extended with an analytics **Dashboard**, **Leads**, **Sales Orders**, **Quotes**, **Inventory Management**, and a full **Point of Sale (POS + KDS + Floor Plan + Shifts)** suite.
+> **Architecture note:** Built with TypeScript on **PostgreSQL** (`pg` + a custom Mongoose-compatible JSONB ORM in [pgOrm.ts](./backend/src/db/pgOrm.ts)), featuring an analytics **Dashboard**, **Leads**, **Sales Orders**, **Quotes**, **Inventory Management**, and a full **Point of Sale (POS + KDS + Floor Plan + Shifts)** suite. Licensed under GNU AGPL-3.0 (see [LICENSE](./LICENSE) and [NOTICE](./NOTICE)).
 
 ---
 
@@ -88,7 +88,7 @@ flowchart LR
 │   └── test/                         # node:test unit, setup, and PostgreSQL integration tests
 ├── frontend/
 │   ├── src/
-│   │   ├── apps/                     # IdurarOs (install/auth gate), ErpApp (shell), Header, Navigation
+│   │   ├── apps/                     # XenoOs (install/auth gate), ErpApp (shell), Header, Navigation
 │   │   ├── components/               # DataTable, modals, drawers, loaders
 │   │   ├── forms/                    # DynamicForm + custom Invoice/Quote/Payment/Settings forms
 │   │   ├── modules/                  # CrudModule, ErpPanelModule, InvoiceModule, QuoteModule, AuthModule

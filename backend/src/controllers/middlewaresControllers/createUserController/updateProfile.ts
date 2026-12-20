@@ -1,6 +1,18 @@
+const Joi = require('joi');
 const mongoose = require('@/db/pgOrm');
 
 import type { Request, Response } from 'express';
+
+const updateProfileSchema = Joi.object({
+  email: Joi.string()
+    .trim()
+    .lowercase()
+    .email({ tlds: { allow: false } })
+    .max(254)
+    .required(),
+  name: Joi.string().trim().min(1).max(100).required(),
+  surname: Joi.string().trim().allow('').max(100).optional(),
+});
 
 const updateProfile = async (userModel: string, req: Request, res: Response) => {
   const User = mongoose.model(userModel);
@@ -16,61 +28,87 @@ const updateProfile = async (userModel: string, req: Request, res: Response) => 
     enabled?: boolean;
   };
 
-  // Get token from Authorization header
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-
-  const isDemo = process.env.DEMO === 'true';
-
-  if (isDemo || userProfile.email === 'admin@demo.com') {
+  if (process.env.DEMO === 'true') {
     return res.status(403).json({
       success: false,
       result: null,
-      message: "you couldn't update demo information",
+      message: 'Profile updates are disabled in demo mode.',
+      errorCode: 'DEMO_MODE',
     });
   }
 
-  let updates = req.body.photo
-    ? {
-        email: req.body.email,
-        name: req.body.name,
-        surname: req.body.surname,
-        photo: req.body.photo,
-      }
-    : {
-        email: req.body.email,
-        name: req.body.name,
-        surname: req.body.surname,
-      };
-  // Find document by id and updates with the required fields
+  const rawBody = req.body || {};
+  const { error, value } = updateProfileSchema.validate(
+    {
+      email: rawBody.email ?? userProfile.email,
+      name: rawBody.name ?? userProfile.name,
+      surname: rawBody.surname ?? userProfile.surname ?? '',
+    },
+    { stripUnknown: true }
+  );
+
+  if (error) {
+    return res.status(400).json({
+      success: false,
+      result: null,
+      message: error.message || 'Invalid profile data.',
+      errorCode: 'VALIDATION_ERROR',
+    });
+  }
+
+  if (value.email !== String(userProfile.email).toLowerCase()) {
+    const duplicate = await User.findOne({
+      email: value.email,
+      removed: false,
+      _id: { $ne: userProfile._id },
+    });
+    if (duplicate) {
+      return res.status(409).json({
+        success: false,
+        result: null,
+        message: 'Email is already in use.',
+        errorCode: 'EMAIL_CONFLICT',
+      });
+    }
+  }
+
+  const uploadedPhotoPath = (req as unknown as { uploadedFileUrl?: string }).uploadedFileUrl;
+  const updates: Record<string, unknown> = {
+    email: value.email,
+    name: value.name,
+    surname: value.surname,
+  };
+  if (uploadedPhotoPath) {
+    updates.photo = uploadedPhotoPath;
+  }
+
   const result = await User.findOneAndUpdate(
     { _id: userProfile._id, removed: false },
     { $set: updates },
-    {
-      new: true, // return the new result instead of the old one
-    }
+    { new: true }
   ).exec();
 
   if (!result) {
     return res.status(404).json({
       success: false,
       result: null,
-      message: 'No profile found by this id: ' + userProfile._id,
+      message: 'Profile not found.',
+      errorCode: 'NOT_FOUND',
     });
   }
+
   return res.status(200).json({
     success: true,
     result: {
-      _id: result?._id,
-      enabled: result?.enabled,
-      email: result?.email,
-      name: result?.name,
-      surname: result?.surname,
-      photo: result?.photo,
-      role: result?.role,
-      token
+      _id: result._id,
+      enabled: result.enabled,
+      email: result.email,
+      name: result.name,
+      surname: result.surname,
+      photo: result.photo,
+      role: result.role,
     },
-    message: 'we update this profile by this id: ' + userProfile._id,
+    message: 'Profile updated successfully.',
   });
 };
 

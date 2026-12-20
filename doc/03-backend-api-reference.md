@@ -68,7 +68,7 @@ Failures keep the same shape with `"success": false` and often an `error` field.
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
 | POST | `/api/login` | `{ email, password, remember? }` | Joi-validates email/password. Password is compared with bcrypt against `salt + password`. Token expires in `24h`, or `8760h` (365 days) when `remember` is truthy. Token is pushed into `loggedSessions`. Response `result` contains `_id, name, surname, role, email, photo, token, maxAge`. |
-| POST | `/api/forgetpassword` | `{ email }` | Generates `shortid` reset token, stores it in `AdminPassword.resetToken`, emails a link via Resend. Uses hard-coded `https://cloud.idurarapp.com` base from `useAppSettings()` — change it for self-hosted installs. |
+| POST | `/api/forgetpassword` | `{ email }` | Generates `shortid` reset token, stores it in `AdminPassword.resetToken`, emails a link via Resend. Uses hard-coded `https://www.xenotrix.in/` base from `useAppSettings()` — change it for self-hosted installs. |
 | POST | `/api/resetpassword` | `{ password, userId, resetToken }` | Verifies token, rehashes password with a new salt, pushes a fresh 24h token into `loggedSessions`, returns a login response. |
 | POST | `/api/logout` | *(token in header)* | Protected by `isValidAuthToken`; pulls the exact token from `loggedSessions`. No token is rejected before logout runs; the clear-all branch in `logout.ts` is effectively unreachable through this route. |
 

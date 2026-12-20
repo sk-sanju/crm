@@ -1,5 +1,3 @@
-// import { generate as uniqueId } from 'shortid';
-// import { SyncOutlined } from '@ant-design/icons';
 import { Divider } from 'antd';
 import PageHeader from '@/components/PageHeader';
 import UpdateSettingForm from './UpdateSettingForm';
@@ -15,11 +13,6 @@ export default function UpdateSettingModule({
       <PageHeader
         title={config.SETTINGS_TITLE}
         ghost={false}
-        // extra={[
-        //   <Button key={`${uniqueId()}`} type="primary" disabled icon={<SyncOutlined />}>
-        //     Update
-        //   </Button>,
-        // ]}
         style={{
           padding: '20px 0px',
         }}

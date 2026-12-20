@@ -62,7 +62,7 @@ Protected route. Pulls the exact token from `loggedSessions` using `req.admin._i
 
 ### 2.4 Password reset
 
-- `POST /api/forgetpassword`: validates email, stores a `shortid` `resetToken`, sends a link built from **hard-coded** `https://cloud.idurarapp.com` (`settings/useAppSettings.ts`) via Resend (`RESEND_API`). **Bug:** `user._id` is dereferenced before the `!user` check, so an unknown email yields 500 instead of 404.
+- `POST /api/forgetpassword`: validates email, stores a `shortid` `resetToken`, sends a link built from **hard-coded** `https://www.xenotrix.in/` (`settings/useAppSettings.ts`) via Resend (`RESEND_API`). **Bug:** `user._id` is dereferenced before the `!user` check, so an unknown email yields 500 instead of 404.
 - `POST /api/resetpassword`: checks `resetToken`, rehashes with a new salt, rotates `resetToken`, pushes a new 24h JWT into `loggedSessions`, returns a login-style response. Its backend Joi schema only requires a nonempty password (no 8-character minimum; the UI enforces it), and an unknown `userId` currently reaches `!user.enabled` before the null check.
 - Profile password endpoints (`/api/admin/profile/password`, `/api/admin/password-update/:id`) enforce ≥8 chars. **Both reject password changes while `req.admin.email === 'admin@admin.com'`.** `updateProfilePassword` also requires `passwordCheck`. Separately, `updateProfile` blocks `admin@demo.com`, not `admin@admin.com`, when editing profile fields.
 
@@ -123,7 +123,7 @@ The public file route decodes each path segment separately before joining, which
 ### 5.4 Frontend
 
 - [ ] Treat `localStorage.auth` as sensitive: clear on logout (already done), avoid logging tokens, prefer `httpOnly` cookies if you change the auth transport.
-- [ ] Remove `console.log` statements and the customization banner comments from `IdurarOs.tsx`, `store.ts`, `auth.service.ts`, `request/errorHandler.ts`, and `HeaderContainer.tsx`.
+- [ ] Remove `console.log` statements and the customization banner comments from `XenoOs.tsx`, `store.ts`, `auth.service.ts`, `request/errorHandler.ts`, and `HeaderContainer.tsx`.
 - [ ] If you add staff accounts, implement route guards in `AppRouter.tsx` **and** server-side middleware; UI-only hiding is not security.
 
 ---

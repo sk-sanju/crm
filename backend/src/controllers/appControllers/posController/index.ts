@@ -600,12 +600,7 @@ function modelController() {
         message: `${type === 'pizza' ? 'Pizza Palace' : 'Coffee Corner'} POS initialised with sample data`,
       });
     } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to initialise POS sample data',
-      });
+      throw error;
     }
   };
 

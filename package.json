@@ -1,0 +1,13 @@
+{
+  "name": "crm-workspace",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "engines": {
+    "node": ">=24",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "start": "node backend/scripts/start-prod.mjs"
+  }
+}

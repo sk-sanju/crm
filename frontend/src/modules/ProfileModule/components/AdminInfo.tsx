@@ -1,6 +1,4 @@
-import { useEffect, useState } from 'react';
 import { useProfileContext } from '@/context/profileContext';
-import { generate as uniqueId } from 'shortid';
 import { EditOutlined, LockOutlined, LogoutOutlined } from '@ant-design/icons';
 import { Avatar, Button, Col, Descriptions, Divider, Row } from 'antd';
 import PageHeader from '@/components/PageHeader';
@@ -29,7 +27,7 @@ const AdminInfo = ({ config }: any) => {
         ghost={false}
         extra={[
           <Button
-            key={`${uniqueId()}`}
+            key="edit"
             onClick={() => {
               updatePanel.open();
             }}
@@ -39,7 +37,7 @@ const AdminInfo = ({ config }: any) => {
             {translate('Edit')}
           </Button>,
           <Button
-            key={`${uniqueId()}`}
+            key="update-password"
             icon={<LockOutlined />}
             onClick={() => {
               modal.open();
@@ -91,7 +89,7 @@ const AdminInfo = ({ config }: any) => {
       <Divider />
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
         <Button
-          key={`${uniqueId()}`}
+          key="logout"
           icon={<LogoutOutlined />}
           onClick={() => navigate('/logout')}
         >
