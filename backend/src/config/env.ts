@@ -18,12 +18,41 @@ const KNOWN_PLACEHOLDER_SECRETS = new Set([
   'default',
 ]);
 
+export type TrustProxySetting = number | false | 'loopback' | 'linklocal' | 'uniquelocal';
+
 export interface ValidatedEnv {
   databaseUrl: string;
   jwtSecret: string;
   port: number;
   nodeEnv: string;
   publicServerFile?: string;
+  frontendUrl?: string;
+  trustProxy: TrustProxySetting;
+}
+
+const TRUST_PROXY_NAMELIST = new Set(['loopback', 'linklocal', 'uniquelocal']);
+
+/**
+ * Parses `TRUST_PROXY` cleanly while forbidding literal `true`, which `express-rate-limit` v8
+ * rejects as an insecure wildcard IP spoofing configuration.
+ */
+export function parseTrustProxy(rawValue: string | undefined): TrustProxySetting {
+  const normalized = String(rawValue ?? '').trim().toLowerCase();
+  if (!normalized || normalized === 'false' || normalized === '0') {
+    return false;
+  }
+  if (TRUST_PROXY_NAMELIST.has(normalized)) {
+    return normalized as 'loopback' | 'linklocal' | 'uniquelocal';
+  }
+  if (/^\d+$/.test(normalized)) {
+    const hops = Number(normalized);
+    if (hops >= 1 && hops <= 10) {
+      return hops;
+    }
+  }
+  throw new Error(
+    'TRUST_PROXY must be false, a hop count (0-10), or one of loopback, linklocal, uniquelocal (never "true").'
+  );
 }
 
 export class EnvValidationError extends Error {
@@ -117,6 +146,26 @@ export function validateEnv(env: NodeJS.ProcessEnv = process.env): ValidatedEnv 
     }
   }
 
+  const rawFrontendUrl = env.FRONTEND_URL !== undefined ? String(env.FRONTEND_URL).trim() : '';
+  if (rawFrontendUrl !== '') {
+    try {
+      const parsed = new URL(rawFrontendUrl);
+      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+        issues.push('FRONTEND_URL must use http:// or https://.');
+      }
+    } catch {
+      issues.push('FRONTEND_URL must be a valid URL.');
+    }
+  }
+
+  let trustProxy: TrustProxySetting = false;
+  try {
+    trustProxy = parseTrustProxy(env.TRUST_PROXY);
+  } catch (error: unknown) {
+    const err = error as { message?: string };
+    issues.push(err?.message || 'TRUST_PROXY is invalid.');
+  }
+
   if (nodeEnv === 'production') {
     if (String(env.DEMO || '').trim().toLowerCase() === 'true') {
       issues.push('DEMO=true is unsafe and forbidden when NODE_ENV=production.');
@@ -136,12 +185,15 @@ export function validateEnv(env: NodeJS.ProcessEnv = process.env): ValidatedEnv 
     jwtSecret,
     port,
     nodeEnv,
+    trustProxy,
     ...(rawPublicUrl ? { publicServerFile: rawPublicUrl } : {}),
+    ...(rawFrontendUrl ? { frontendUrl: rawFrontendUrl } : {}),
   };
 }
 
 module.exports = {
   EnvValidationError,
   loadBackendEnv,
+  parseTrustProxy,
   validateEnv,
 };

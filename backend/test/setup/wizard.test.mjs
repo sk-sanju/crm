@@ -105,7 +105,9 @@ test('an unexpected database failure returns 500, leaves nothing behind, and can
     const { status, body } = await app.request('POST', '/api/setup', { body: validWizardPayload() });
     assert.equal(status, 500);
     assert.equal(body.success, false);
-    assert.match(body.message, /failCommand/);
+    assert.equal(body.errorCode, 'SETUP_ERROR');
+    assert.ok(body.requestId);
+    assert.equal(String(body.message || '').includes('failCommand'), false);
     assert.deepEqual(await countAll(), { admins: 0, passwords: 0, settings: 0 });
   } finally {
     await clearFailpoints();

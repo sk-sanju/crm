@@ -13,7 +13,6 @@ import type { Request, Response } from 'express';
 const dashboardController = {
   // Get overview statistics
   getOverview: async (req: Request, res: Response) => {
-    try {
       const pool = getPool();
       const now = new Date();
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -174,19 +173,10 @@ const dashboardController = {
         },
         message: 'Dashboard overview retrieved',
       });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to get dashboard overview',
-      });
-    }
   },
 
   // Get revenue chart data (last 12 months)
   getRevenueChart: async (req: Request, res: Response) => {
-    try {
       const pool = getPool();
       const now = new Date();
       const months = 12;
@@ -215,19 +205,10 @@ const dashboardController = {
         result: { labels, data },
         message: 'Revenue chart data retrieved',
       });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to get revenue chart',
-      });
-    }
   },
 
   // Get top selling products
   getTopProducts: async (req: Request, res: Response) => {
-    try {
       const limit = parseInt(req.query.limit as string) || 10;
       const days = parseInt(req.query.days as string) || 30;
       const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -269,19 +250,10 @@ const dashboardController = {
         result: topProductsRes.rows,
         message: 'Top products retrieved',
       });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to get top products',
-      });
-    }
   },
 
   // Get low stock alerts
   getLowStockAlerts: async (req: Request, res: Response) => {
-    try {
       const lowStockRes = await getPool().query(
         `SELECT
            p._id,
@@ -328,19 +300,10 @@ const dashboardController = {
         },
         message: 'Low stock alerts retrieved',
       });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to get low stock alerts',
-      });
-    }
   },
 
   // Get inventory valuation
   getInventoryValuation: async (req: Request, res: Response) => {
-    try {
       const products = await ProductModel.find({
         removed: false,
         enabled: true,
@@ -397,19 +360,10 @@ const dashboardController = {
         },
         message: 'Inventory valuation retrieved',
       });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to get inventory valuation',
-      });
-    }
   },
 
   // Get payment methods breakdown
   getPaymentBreakdown: async (req: Request, res: Response) => {
-    try {
       const days = parseInt(req.query.days as string) || 30;
       const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
@@ -441,19 +395,10 @@ const dashboardController = {
         },
         message: 'Payment breakdown retrieved',
       });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to get payment breakdown',
-      });
-    }
   },
 
   // Get customer leaderboard
   getTopCustomers: async (req: Request, res: Response) => {
-    try {
       const limit = parseInt(req.query.limit as string) || 10;
       const days = parseInt(req.query.days as string) || 365;
       const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
@@ -483,14 +428,6 @@ const dashboardController = {
         result: topCustomersRes.rows,
         message: 'Top customers retrieved',
       });
-    } catch (error: unknown) {
-      const err = error as { message?: string };
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to get top customers',
-      });
-    }
   },
 };
 

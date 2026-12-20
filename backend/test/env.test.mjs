@@ -82,6 +82,35 @@ test('validateEnv accepts valid configuration and rejects missing/weak/unsafe va
       }),
     /CORS_ORIGINS/
   );
+
+  assert.throws(
+    () =>
+      validateEnv({
+        DATABASE_URL: VALID_DB,
+        JWT_SECRET: VALID_SECRET,
+        TRUST_PROXY: 'true',
+      }),
+    /TRUST_PROXY/
+  );
+
+  assert.throws(
+    () =>
+      validateEnv({
+        DATABASE_URL: VALID_DB,
+        JWT_SECRET: VALID_SECRET,
+        FRONTEND_URL: 'ftp://example.com',
+      }),
+    /FRONTEND_URL/
+  );
+
+  const proxyEnv = validateEnv({
+    DATABASE_URL: VALID_DB,
+    JWT_SECRET: VALID_SECRET,
+    TRUST_PROXY: '1',
+    FRONTEND_URL: 'https://app.example.com/',
+  });
+  assert.equal(proxyEnv.trustProxy, 1);
+  assert.equal(proxyEnv.frontendUrl, 'https://app.example.com/');
 });
 
 test('loadBackendEnv prioritizes .env.local over .env without overwriting process.env', () => {

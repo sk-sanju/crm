@@ -59,11 +59,7 @@ function modelController() {
           message: err?.message,
         });
       }
-      return res.status(500).json({
-        success: false,
-        result: null,
-        message: err?.message || 'Failed to adjust inventory stock',
-      });
+      throw error;
     }
   };
 
