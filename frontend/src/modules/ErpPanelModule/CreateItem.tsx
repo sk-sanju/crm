@@ -12,7 +12,6 @@ import { erp } from '@/redux/erp/actions';
 import { selectCreatedItem } from '@/redux/erp/selectors';
 
 import calculate from '@/utils/calculate';
-import { generate as uniqueId } from 'shortid';
 
 import Loading from '@/components/Loading';
 import {
@@ -116,13 +115,13 @@ export default function CreateItem({ config, CreateForm }: any) {
         // subTitle="This is create page"
         extra={[
           <Button
-            key={`${uniqueId()}`}
+            key="cancel"
             onClick={() => navigate(`/${entity.toLowerCase()}`)}
             icon={<CloseCircleOutlined />}
           >
             {translate('Cancel')}
           </Button>,
-          <SaveForm form={form} key={`${uniqueId()}`} />,
+          <SaveForm form={form} key="save" />,
         ]}
         style={{
           padding: '0 0 12px',

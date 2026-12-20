@@ -9,7 +9,6 @@ import useLanguage from '@/locale/useLanguage';
 import { erp } from '@/redux/erp/actions';
 
 import calculate from '@/utils/calculate';
-import { generate as uniqueId } from 'shortid';
 import { selectUpdatedItem } from '@/redux/erp/selectors';
 import Loading from '@/components/Loading';
 
@@ -159,7 +158,7 @@ export default function UpdateItem({ config, UpdateForm }: any) {
         ].filter(Boolean)}
         extra={[
           <Button
-            key={`${uniqueId()}`}
+            key="cancel"
             onClick={() => {
               navigate(`/${entity.toLowerCase()}`);
             }}
@@ -167,7 +166,7 @@ export default function UpdateItem({ config, UpdateForm }: any) {
           >
             {translate('Cancel')}
           </Button>,
-          <SaveForm translate={translate} form={form} key={`${uniqueId()}`} />,
+          <SaveForm translate={translate} form={form} key="save" />,
         ]}
         style={{
           padding: '0 0 12px',

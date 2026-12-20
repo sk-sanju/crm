@@ -1,5 +1,3 @@
-import { useEffect } from 'react';
-
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
 
@@ -17,13 +15,13 @@ import AuthModule from '@/modules/AuthModule';
 
 const ResetPassword = () => {
   const translate = useLanguage();
-  const { isLoading, isSuccess }: any = useSelector(selectAuth);
+  const { isLoading }: any = useSelector(selectAuth);
   const navigate = useNavigate();
   const { userId, resetToken } = useParams();
 
   const dispatch: any = useDispatch();
-  const onFinish = (values: any) => {
-    dispatch(
+  const onFinish = async (values: any) => {
+    const ok = await dispatch(
       resetPassword({
         resetPasswordData: {
           password: values.password,
@@ -32,11 +30,10 @@ const ResetPassword = () => {
         },
       })
     );
+    if (ok) {
+      navigate('/login');
+    }
   };
-
-  useEffect(() => {
-    if (isSuccess) navigate('/');
-  }, [isSuccess]);
 
   const FormContainer = () => {
     return (

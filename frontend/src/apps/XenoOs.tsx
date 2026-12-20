@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 
-import { useSelector } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
+import { bootstrapSession } from '@/redux/auth/actions';
 import { selectAuth } from '@/redux/auth/selectors';
 import { AppContextProvider } from '@/context/appContext';
 import PageLoader from '@/components/PageLoader';
@@ -32,6 +33,7 @@ const DefaultApp = () => (
 export default function XenoOs() {
   const { isLoggedIn }: any = useSelector(selectAuth);
   const navigate = useNavigate();
+  const dispatch: any = useDispatch();
   const [installChecked, setInstallChecked]: any = useState(false);
   const [setupError, setSetupError]: any = useState(null);
 
@@ -71,6 +73,8 @@ export default function XenoOs() {
           setCachedCompanyName(result.companyName ?? null);
           syncBrowserFavicon(resolveCustomCompanyLogoUrl(result.companyLogo ?? null));
           syncDocumentTitle(result.companyName ?? null);
+          await dispatch(bootstrapSession());
+          if (cancelled) return;
         }
 
         setInstallChecked(true);

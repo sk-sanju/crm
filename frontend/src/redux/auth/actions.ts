@@ -1,6 +1,13 @@
 import * as actionTypes from './types';
 import * as authService from '@/auth';
 import { request } from '@/request';
+import { clearAccessToken, purgeLegacyAuthStorage, setAccessToken } from '@/auth/tokenStore';
+
+function stripToken(result: Record<string, any> | undefined | null): Record<string, any> {
+  if (!result || typeof result !== 'object') return {};
+  const { token: _token, ...profile } = result;
+  return profile;
+}
 
 export const login =
   ({ loginData }: any) =>
@@ -10,25 +17,38 @@ export const login =
     });
     const data = await authService.login({ loginData });
 
-    if (data.success === true) {
-      const auth_state = {
-        current: data.result,
-        isLoggedIn: true,
-        isLoading: false,
-        isSuccess: true,
-      };
-      window.localStorage.setItem('auth', JSON.stringify(auth_state));
-      window.localStorage.removeItem('isLogout');
+    if (data?.success === true && data.result?.token) {
+      purgeLegacyAuthStorage();
+      setAccessToken(String(data.result.token));
       dispatch({
         type: actionTypes.REQUEST_SUCCESS,
-        payload: data.result,
+        payload: stripToken(data.result),
       });
     } else {
+      clearAccessToken();
       dispatch({
         type: actionTypes.REQUEST_FAILED,
       });
     }
   };
+
+export const bootstrapSession = () => async (dispatch: any) => {
+  purgeLegacyAuthStorage();
+  const data = await authService.refresh();
+  if (data?.success === true && data.result?.token) {
+    setAccessToken(String(data.result.token), false);
+    dispatch({
+      type: actionTypes.REQUEST_SUCCESS,
+      payload: stripToken(data.result),
+    });
+    return true;
+  }
+  clearAccessToken(false);
+  dispatch({
+    type: actionTypes.LOGOUT_SUCCESS,
+  });
+  return false;
+};
 
 export const register =
   ({ registerData }: any) =>
@@ -38,7 +58,7 @@ export const register =
     });
     const data = await authService.register({ registerData });
 
-    if (data.success === true) {
+    if (data?.success === true) {
       dispatch({
         type: actionTypes.REGISTER_SUCCESS,
       });
@@ -57,20 +77,14 @@ export const verify =
     });
     const data = await authService.verify({ userId, emailToken });
 
-    if (data.success === true) {
-      const auth_state = {
-        current: data.result,
-        isLoggedIn: true,
-        isLoading: false,
-        isSuccess: true,
-      };
-      window.localStorage.setItem('auth', JSON.stringify(auth_state));
-      window.localStorage.removeItem('isLogout');
+    if (data?.success === true && data.result?.token) {
+      setAccessToken(String(data.result.token));
       dispatch({
         type: actionTypes.REQUEST_SUCCESS,
-        payload: data.result,
+        payload: stripToken(data.result),
       });
     } else {
+      clearAccessToken();
       dispatch({
         type: actionTypes.REQUEST_FAILED,
       });
@@ -85,73 +99,42 @@ export const resetPassword =
     });
     const data = await authService.resetPassword({ resetPasswordData });
 
-    if (data.success === true) {
-      const auth_state = {
-        current: data.result,
-        isLoggedIn: true,
-        isLoading: false,
-        isSuccess: true,
-      };
-      window.localStorage.setItem('auth', JSON.stringify(auth_state));
-      window.localStorage.removeItem('isLogout');
+    clearAccessToken();
+    purgeLegacyAuthStorage();
+
+    if (data?.success === true) {
       dispatch({
-        type: actionTypes.REQUEST_SUCCESS,
-        payload: data.result,
+        type: actionTypes.RESET_PASSWORD_SUCCESS,
       });
+      return true;
     } else {
       dispatch({
         type: actionTypes.REQUEST_FAILED,
       });
+      return false;
     }
   };
 
 export const logout = () => async (dispatch: any) => {
+  clearAccessToken();
+  purgeLegacyAuthStorage();
+  window.localStorage.removeItem('settings');
   dispatch({
     type: actionTypes.LOGOUT_SUCCESS,
   });
-  const result = window.localStorage.getItem('auth');
-  const tmpAuth = JSON.parse(result ?? '{}');
-  const settings = window.localStorage.getItem('settings');
-  const tmpSettings = JSON.parse(settings ?? '{}');
-  window.localStorage.removeItem('auth');
-  window.localStorage.removeItem('settings');
-  window.localStorage.setItem('isLogout', JSON.stringify({ isLogout: true }));
-  const data = await authService.logout();
-  if (data.success === false) {
-    const auth_state = {
-      current: tmpAuth,
-      isLoggedIn: true,
-      isLoading: false,
-      isSuccess: true,
-    };
-    window.localStorage.setItem('auth', JSON.stringify(auth_state));
-    window.localStorage.setItem('settings', JSON.stringify(tmpSettings));
-    window.localStorage.removeItem('isLogout');
-    dispatch({
-      type: actionTypes.LOGOUT_FAILED,
-      payload: data.result,
-    });
-  } else {
-    // on lgout success
-  }
+  await authService.logout();
 };
 
 export const updateProfile =
   ({ entity, jsonData }: any) =>
   async (dispatch: any) => {
-    let data = await request.updateAndUpload({ entity, id: '', jsonData });
+    const data = await request.updateAndUpload({ entity, id: '', jsonData });
 
-    if (data.success === true) {
+    if (data?.success === true) {
       dispatch({
         type: actionTypes.REQUEST_SUCCESS,
-        payload: data.result,
+        payload: stripToken(data.result as Record<string, any>),
       });
-      const auth_state = {
-        current: data.result,
-        isLoggedIn: true,
-        isLoading: false,
-        isSuccess: true,
-      };
-      window.localStorage.setItem('auth', JSON.stringify(auth_state));
     }
+    return data;
   };

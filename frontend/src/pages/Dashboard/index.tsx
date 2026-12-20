@@ -77,7 +77,8 @@ const Dashboard = () => {
   const screens = Grid.useBreakpoint();
   const isNarrow = screens.md === false;
   const auth = useSelector(selectAuth);
-  const token = auth?.current?.token || auth?.token;
+  const isLoggedIn = Boolean(auth?.isLoggedIn);
+  const userId = auth?.current?._id;
   const moneyFormat = useSelector(selectMoneyFormat);
   const rawCurrency = moneyFormat?.default_currency_code;
   const currency =
@@ -147,8 +148,10 @@ const Dashboard = () => {
   };
 
   useEffect(() => {
-    fetchDashboardData();
-  }, [token]);
+    if (isLoggedIn) {
+      fetchDashboardData();
+    }
+  }, [isLoggedIn, userId]);
 
   if (loading) {
     return (

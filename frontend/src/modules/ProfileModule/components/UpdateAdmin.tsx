@@ -1,9 +1,8 @@
 import { useProfileContext } from '@/context/profileContext';
-import { generate as uniqueId } from 'shortid';
 import { CloseCircleOutlined, SaveOutlined } from '@ant-design/icons';
 import { Button, Col, Form, Row } from 'antd';
 import PageHeader from '@/components/PageHeader';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import ProfileAdminForm from './ProfileAdminForm';
 
@@ -23,6 +22,7 @@ const UpdateAdmin = ({ config }: any) => {
 
   const currentAdmin: any = useSelector(selectCurrentAdmin);
   const [form] = Form.useForm();
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     form.setFieldsValue(currentAdmin);
@@ -32,12 +32,23 @@ const UpdateAdmin = ({ config }: any) => {
     form.submit();
   };
 
-  const onSubmit = (fieldsValue: any) => {
-    if (fieldsValue.file) {
-      fieldsValue.file = fieldsValue.file[0].originFileObj;
+  const onSubmit = async (fieldsValue: any) => {
+    const payload = { ...fieldsValue };
+    if (Array.isArray(payload.file) && payload.file[0]?.originFileObj) {
+      payload.file = payload.file[0].originFileObj;
+    } else {
+      delete payload.file;
     }
 
-    dispatch(updateProfile({ entity: 'admin/profile', jsonData: fieldsValue }));
+    setSubmitting(true);
+    try {
+      const response = await dispatch(updateProfile({ entity: 'admin/profile', jsonData: payload }));
+      if (response?.success === true) {
+        updatePanel.close();
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -49,17 +60,15 @@ const UpdateAdmin = ({ config }: any) => {
         extra={[
           <Button
             onClick={() => updatePanel.close()}
-            key={`${uniqueId()}`}
+            key="close"
             icon={<CloseCircleOutlined />}
           >
             {translate('Close')}
           </Button>,
           <Button
-            key={`${uniqueId()}`}
-            onClick={() => {
-              handleSubmit();
-              updatePanel.close();
-            }}
+            key="save"
+            loading={submitting}
+            onClick={handleSubmit}
             type="primary"
             icon={<SaveOutlined />}
             htmlType="submit"

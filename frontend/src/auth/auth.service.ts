@@ -1,16 +1,10 @@
-import { API_BASE_URL } from '@/config/serverApiConfig';
-
-import axios from 'axios';
+import { apiClient } from '@/request/apiClient';
 import errorHandler from '@/request/errorHandler';
 import successHandler from '@/request/successHandler';
 
 export const login = async ({ loginData }: any) => {
   try {
-    const response = await axios.post(
-      API_BASE_URL + `login?timestamp=${new Date().getTime()}`,
-      loginData
-    );
-
+    const response = await apiClient.post('login', loginData);
     const { status, data } = response;
 
     successHandler(
@@ -26,10 +20,18 @@ export const login = async ({ loginData }: any) => {
   }
 };
 
+export const refresh = async () => {
+  try {
+    const response = await apiClient.post('auth/refresh', {});
+    return response.data;
+  } catch (error) {
+    return errorHandler(error, { notifyOnFailed: false });
+  }
+};
+
 export const register = async ({ registerData }: any) => {
   try {
-    const response = await axios.post(API_BASE_URL + `register`, registerData);
-
+    const response = await apiClient.post('register', registerData);
     const { status, data } = response;
 
     successHandler(
@@ -47,8 +49,7 @@ export const register = async ({ registerData }: any) => {
 
 export const verify = async ({ userId, emailToken }: any) => {
   try {
-    const response = await axios.get(API_BASE_URL + `verify/${userId}/${emailToken}`);
-
+    const response = await apiClient.get(`verify/${userId}/${emailToken}`);
     const { status, data } = response;
 
     successHandler(
@@ -66,8 +67,7 @@ export const verify = async ({ userId, emailToken }: any) => {
 
 export const resetPassword = async ({ resetPasswordData }: any) => {
   try {
-    const response = await axios.post(API_BASE_URL + `resetpassword`, resetPasswordData);
-
+    const response = await apiClient.post('resetpassword', resetPasswordData);
     const { status, data } = response;
 
     successHandler(
@@ -82,22 +82,21 @@ export const resetPassword = async ({ resetPasswordData }: any) => {
     return errorHandler(error);
   }
 };
+
 export const logout = async () => {
-  axios.defaults.withCredentials = true;
   try {
-    // window.localStorage.clear();
-    const response = await axios.post(API_BASE_URL + `logout?timestamp=${new Date().getTime()}`);
+    const response = await apiClient.post('logout', {});
     const { status, data } = response;
 
     successHandler(
       { data, status },
       {
         notifyOnSuccess: false,
-        notifyOnFailed: true,
+        notifyOnFailed: false,
       }
     );
     return data;
   } catch (error) {
-    return errorHandler(error);
+    return errorHandler(error, { notifyOnFailed: false });
   }
 };

@@ -14,11 +14,9 @@ import { useSelector, useDispatch } from 'react-redux';
 import { erp } from '@/redux/erp/actions';
 import useLanguage from '@/locale/useLanguage';
 
-import { generate as uniqueId } from 'shortid';
-
 import { selectCurrentItem } from '@/redux/erp/selectors';
 
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import { downloadPdfDocument } from '@/request';
 import { useMoney } from '@/settings';
 
 import useMail from '@/hooks/useMail';
@@ -87,7 +85,7 @@ export default function ReadItem({ config, selectedItem }: any) {
         }
         extra={[
           <Button
-            key={`${uniqueId()}`}
+            key="close"
             onClick={() => {
               navigate(`/${entity.toLowerCase()}`);
             }}
@@ -96,19 +94,16 @@ export default function ReadItem({ config, selectedItem }: any) {
             {translate('Close')}
           </Button>,
           <Button
-            key={`${uniqueId()}`}
+            key="download-pdf"
             onClick={() => {
-              window.open(
-                `${DOWNLOAD_BASE_URL}${entity}/${entity}-${currentErp._id}.pdf`,
-                '_blank'
-              );
+              void downloadPdfDocument(entity, currentErp._id);
             }}
             icon={<FilePdfOutlined />}
           >
             {translate('Download PDF')}
           </Button>,
           <Button
-            key={`${uniqueId()}`}
+            key="send-email"
             loading={mailInProgress}
             onClick={() => {
               send(currentErp._id);
@@ -119,7 +114,7 @@ export default function ReadItem({ config, selectedItem }: any) {
           </Button>,
 
           <Button
-            key={`${uniqueId()}`}
+            key="edit"
             onClick={() => {
               dispatch(
                 erp.currentAction({

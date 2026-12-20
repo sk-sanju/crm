@@ -58,6 +58,16 @@ export default defineConfig({
         changeOrigin: true,
         secure: false,
       },
+      '/download': {
+        target: proxy_url,
+        changeOrigin: true,
+        secure: false,
+      },
+      '/public': {
+        target: proxy_url,
+        changeOrigin: true,
+        secure: false,
+      },
     },
   },
 });

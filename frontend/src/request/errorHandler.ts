@@ -1,6 +1,7 @@
 import { notification } from 'antd';
 import type { ApiResponse } from './request';
 import codeMessage from './codeMessage';
+import { notifySessionInvalidated } from '@/auth/tokenStore';
 
 import { AxiosError } from 'axios';
 
@@ -9,7 +10,7 @@ const errorHandler = (error: AxiosError | unknown, options: Record<string, unkno
 
   const response = (error as { response?: any })?.response;
 
-  if (!navigator.onLine) {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) {
     if (notifyOnFailed) {
       notification.config({
         duration: 15,
@@ -41,20 +42,22 @@ const errorHandler = (error: AxiosError | unknown, options: Record<string, unkno
     };
   }
 
-  if (response && response.data && response.data.jwtExpired) {
-    const result = window.localStorage.getItem('auth');
-    const jsonFile = window.localStorage.getItem('isLogout');
-    const { isLogout } = (jsonFile && JSON.parse(jsonFile)) || false;
-    window.localStorage.removeItem('auth');
-    window.localStorage.removeItem('isLogout');
-    if (result || isLogout) {
-      window.location.href = '/logout';
+  if (response?.status === 401 || response?.data?.jwtExpired) {
+    const requestUrl = String((error as AxiosError)?.config?.url || '').toLowerCase();
+    const isAuthEndpoint =
+      requestUrl.includes('auth/refresh') ||
+      requestUrl.includes('login') ||
+      requestUrl.includes('logout') ||
+      requestUrl.includes('forgetpassword') ||
+      requestUrl.includes('resetpassword');
+
+    if (!isAuthEndpoint) {
+      notifySessionInvalidated();
     }
   }
 
   if (response && response.status) {
     const message = response.data && response.data.message;
-
     const errorText = message || codeMessage[response.status as number];
     const { status } = response;
 
@@ -69,16 +72,6 @@ const errorHandler = (error: AxiosError | unknown, options: Record<string, unkno
       });
     }
 
-    if (response?.data?.error?.name === 'JsonWebTokenError') {
-      window.localStorage.removeItem('auth');
-      window.localStorage.removeItem('isLogout');
-      window.location.href = '/logout';
-      return {
-        success: false,
-        result: null,
-        message: 'Session expired',
-      };
-    }
     return response.data;
   }
 
@@ -88,7 +81,7 @@ const errorHandler = (error: AxiosError | unknown, options: Record<string, unkno
       maxCount: 1,
     });
 
-    if (navigator.onLine) {
+    if (typeof navigator === 'undefined' || navigator.onLine) {
       notification.error({
         message: 'Problem connecting to server',
         description: 'Cannot connect to the server, Try again later',
@@ -103,9 +96,10 @@ const errorHandler = (error: AxiosError | unknown, options: Record<string, unkno
   return {
     success: false,
     result: null,
-    message: navigator.onLine
-      ? 'Cannot connect to the server, Contact your Account administrator'
-      : 'Cannot connect to the server, Check your internet network',
+    message:
+      typeof navigator === 'undefined' || navigator.onLine
+        ? 'Cannot connect to the server, Contact your Account administrator'
+        : 'Cannot connect to the server, Check your internet network',
   };
 };
 

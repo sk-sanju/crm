@@ -1,9 +1,7 @@
 import axios from 'axios';
-import { API_BASE_URL } from '@/config/serverApiConfig';
-
+import { apiClient } from './apiClient';
 import errorHandler from './errorHandler';
 import successHandler from './successHandler';
-import storePersist from '@/redux/storePersist';
 
 export type ApiResponse<T = unknown> = {
   success?: boolean;
@@ -18,14 +16,6 @@ export type ListResponse = ApiResponse & {
   pagination?: { page?: string | number; count?: string | number };
 };
 
-function findKeyByPrefix(object: Record<string, unknown>, prefix: string) {
-  for (var property in object) {
-    if (Object.prototype.hasOwnProperty.call(object, property) && property.toString().startsWith(prefix)) {
-      return property;
-    }
-  }
-}
-
 export function buildQueryString(options: Record<string, unknown> = {}): string {
   const entries = Object.entries(options).filter(
     ([, value]) => value !== undefined && value !== null
@@ -39,17 +29,6 @@ export function buildQueryString(options: Record<string, unknown> = {}): string 
   );
 }
 
-function includeToken() {
-  axios.defaults.baseURL = API_BASE_URL;
-
-  axios.defaults.withCredentials = true;
-  const auth = storePersist.get('auth') as { current?: { token?: string } } | undefined;
-
-  if (auth?.current?.token) {
-    axios.defaults.headers.common['Authorization'] = `Bearer ${auth.current.token}`;
-  }
-}
-
 const request = {
   create: async ({
     entity,
@@ -59,8 +38,7 @@ const request = {
     jsonData: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.post(entity + '/create', jsonData);
+      const response = await apiClient.post(entity + '/create', jsonData);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,
@@ -78,8 +56,7 @@ const request = {
     jsonData: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.post(entity + '/create', jsonData, {
+      const response = await apiClient.post(entity + '/create', jsonData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -95,8 +72,7 @@ const request = {
   },
   read: async ({ entity, id }: { entity: string; id: string }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.get(entity + '/read/' + id);
+      const response = await apiClient.get(entity + '/read/' + id);
       successHandler(response, {
         notifyOnSuccess: false,
         notifyOnFailed: true,
@@ -116,8 +92,7 @@ const request = {
     jsonData: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.patch(entity + '/update/' + id, jsonData);
+      const response = await apiClient.patch(entity + '/update/' + id, jsonData);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,
@@ -137,8 +112,7 @@ const request = {
     jsonData: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.patch(entity + '/update/' + id, jsonData, {
+      const response = await apiClient.patch(entity + '/update/' + id, jsonData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -155,8 +129,7 @@ const request = {
 
   delete: async ({ entity, id }: { entity: string; id: string }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.delete(entity + '/delete/' + id);
+      const response = await apiClient.delete(entity + '/delete/' + id);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,
@@ -167,11 +140,9 @@ const request = {
     }
   },
 
-  // Generic DELETE against a full endpoint path (for custom, non-CRUD routes).
   del: async ({ entity }: { entity: string }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.delete(entity);
+      const response = await apiClient.delete(entity);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,
@@ -190,10 +161,8 @@ const request = {
     options?: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
       const query = buildQueryString(options);
-
-      const response = await axios.get(entity + '/filter' + query);
+      const response = await apiClient.get(entity + '/filter' + query);
       successHandler(response, {
         notifyOnSuccess: false,
         notifyOnFailed: false,
@@ -212,10 +181,8 @@ const request = {
     options?: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
       const query = buildQueryString(options);
-      const response = await axios.get(entity + '/search' + query);
-
+      const response = await apiClient.get(entity + '/search' + query);
       successHandler(response, {
         notifyOnSuccess: false,
         notifyOnFailed: false,
@@ -234,11 +201,8 @@ const request = {
     options?: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
       const query = buildQueryString(options);
-
-      const response = await axios.get(entity + '/list' + query);
-
+      const response = await apiClient.get(entity + '/list' + query);
       successHandler(response, {
         notifyOnSuccess: false,
         notifyOnFailed: false,
@@ -248,13 +212,16 @@ const request = {
       return errorHandler(error) as ApiResponse;
     }
   },
-  listAll: async ({ entity, options = {} }: { entity: string; options?: Record<string, unknown> }): Promise<ApiResponse> => {
+  listAll: async ({
+    entity,
+    options = {},
+  }: {
+    entity: string;
+    options?: Record<string, unknown>;
+  }): Promise<ApiResponse> => {
     try {
-      includeToken();
       const query = buildQueryString(options);
-
-      const response = await axios.get(entity + '/listAll' + query);
-
+      const response = await apiClient.get(entity + '/listAll' + query);
       successHandler(response, {
         notifyOnSuccess: false,
         notifyOnFailed: false,
@@ -265,11 +232,15 @@ const request = {
     }
   },
 
-  post: async ({ entity, jsonData }: { entity: string; jsonData: Record<string, unknown> }): Promise<ApiResponse> => {
+  post: async ({
+    entity,
+    jsonData,
+  }: {
+    entity: string;
+    jsonData: Record<string, unknown>;
+  }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.post(entity, jsonData);
-
+      const response = await apiClient.post(entity, jsonData);
       return response.data;
     } catch (error) {
       return errorHandler(error) as ApiResponse;
@@ -277,8 +248,7 @@ const request = {
   },
   get: async ({ entity }: { entity: string }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.get(entity);
+      const response = await apiClient.get(entity);
       return response.data;
     } catch (error) {
       return errorHandler(error) as ApiResponse;
@@ -292,8 +262,7 @@ const request = {
     jsonData: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.patch(entity, jsonData);
+      const response = await apiClient.patch(entity, jsonData);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,
@@ -314,8 +283,7 @@ const request = {
     jsonData: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.patch(entity + '/upload/' + id, jsonData, {
+      const response = await apiClient.patch(entity + '/upload/' + id, jsonData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
@@ -332,8 +300,7 @@ const request = {
 
   source: () => {
     const CancelToken = axios.CancelToken;
-    const source = CancelToken.source();
-    return source;
+    return CancelToken.source();
   },
 
   summary: async ({
@@ -344,15 +311,12 @@ const request = {
     options?: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
       const query = buildQueryString(options);
-      const response = await axios.get(entity + '/summary' + query);
-
+      const response = await apiClient.get(entity + '/summary' + query);
       successHandler(response, {
         notifyOnSuccess: false,
         notifyOnFailed: false,
       });
-
       return response.data;
     } catch (error) {
       return errorHandler(error) as ApiResponse;
@@ -361,17 +325,16 @@ const request = {
 
   setupStatus: async (): Promise<ApiResponse> => {
     try {
-      const response = await axios.get(API_BASE_URL + 'setup/status');
+      const response = await apiClient.get('setup/status');
       return response.data;
     } catch (error) {
-      // Don't show notifications for status checks
       return errorHandler(error, { notifyOnFailed: false }) as ApiResponse;
     }
   },
 
   setup: async ({ jsonData }: { jsonData: Record<string, unknown> }): Promise<ApiResponse> => {
     try {
-      const response = await axios.post(API_BASE_URL + 'setup', jsonData);
+      const response = await apiClient.post('setup', jsonData);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,
@@ -390,8 +353,7 @@ const request = {
     jsonData: Record<string, unknown>;
   }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.post(entity + '/mail/', jsonData);
+      const response = await apiClient.post(entity + '/mail/', jsonData);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,
@@ -404,8 +366,7 @@ const request = {
 
   convert: async ({ entity, id }: { entity: string; id: string }): Promise<ApiResponse> => {
     try {
-      includeToken();
-      const response = await axios.get(`${entity}/convert/${id}`);
+      const response = await apiClient.get(`${entity}/convert/${id}`);
       successHandler(response, {
         notifyOnSuccess: true,
         notifyOnFailed: true,

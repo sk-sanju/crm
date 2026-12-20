@@ -15,11 +15,9 @@ import { useSelector, useDispatch } from 'react-redux';
 import useLanguage from '@/locale/useLanguage';
 import { erp } from '@/redux/erp/actions';
 
-import { generate as uniqueId } from 'shortid';
-
 import { selectCurrentItem } from '@/redux/erp/selectors';
 
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import { downloadPdfDocument } from '@/request';
 import { useMoney, useDate } from '@/settings';
 import { tagColor } from '@/utils/statusTagColor';
 import useMail from '@/hooks/useMail';
@@ -129,7 +127,7 @@ export default function ReadItem({ config, selectedItem }: any) {
     <Button
       key="download"
       onClick={() => {
-        window.open(`${DOWNLOAD_BASE_URL}${entity}/${entity}-${currentErp._id}.pdf`, '_blank');
+        void downloadPdfDocument(entity, currentErp._id);
       }}
       icon={<FilePdfOutlined />}
     >
@@ -341,7 +339,7 @@ export default function ReadItem({ config, selectedItem }: any) {
       <Table
         columns={itemColumns}
         dataSource={itemslist}
-        rowKey={(item: any, idx?: number) => item._id || String(idx ?? uniqueId())}
+        rowKey={(item: any, idx?: number) => item._id || item.product?._id || String(idx ?? 0)}
         pagination={false}
         size="middle"
         scroll={{ x: 'max-content' }}

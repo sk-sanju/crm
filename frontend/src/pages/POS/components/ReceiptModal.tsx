@@ -8,7 +8,7 @@ import {
   PlusOutlined,
   PrinterOutlined,
 } from '@ant-design/icons';
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import { downloadPdfDocument } from '@/request';
 import type { PosLoyalty, PosOrder } from '../types';
 import { formatMoney, formatPosDateTime, orderTypeLabel } from '../utils';
 
@@ -284,7 +284,11 @@ const ReceiptModal: React.FC<ReceiptModalProps> = ({
                 size="large"
                 icon={<FilePdfOutlined />}
                 style={{ flex: 1, height: 48 }}
-                onClick={() => window.open(`${DOWNLOAD_BASE_URL}invoice/invoice-${invoiceId}.pdf`, '_blank')}
+                onClick={() => {
+                  if (invoiceId) {
+                    void downloadPdfDocument('invoice', invoiceId);
+                  }
+                }}
               >
                 Invoice PDF
               </Button>

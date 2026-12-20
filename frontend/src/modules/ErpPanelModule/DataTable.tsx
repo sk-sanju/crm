@@ -21,7 +21,7 @@ import { selectListItems } from '@/redux/erp/selectors';
 import { useErpContext } from '@/context/erp';
 import { useNavigate } from 'react-router-dom';
 
-import { DOWNLOAD_BASE_URL } from '@/config/serverApiConfig';
+import { downloadPdfDocument } from '@/request';
 
 function AddNewItem({ config }: any) {
   const navigate = useNavigate();
@@ -91,7 +91,7 @@ export default function DataTable({ config, extra = [] }: any) {
     navigate(`/${entity}/update/${record._id}`);
   };
   const handleDownload = (record: any) => {
-    window.open(`${DOWNLOAD_BASE_URL}${entity}/${entity}-${record._id}.pdf`, '_blank');
+    void downloadPdfDocument(entity, record._id);
   };
 
   const handleDelete = (record: any) => {
