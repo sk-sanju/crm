@@ -7,12 +7,23 @@ on:
     - cron: "50 23 * * *"
   workflow_dispatch: # Allow for running this manually.
 
+permissions:
+  contents: write
+
 jobs:
   j1:
     name: github-repo-stats
     runs-on: ubuntu-latest
+    env:
+      GHRS_TOKEN: ${{ secrets.ghrs_github_api_token }}
     steps:
+      - name: Skip notice when ghrs_github_api_token secret is unset
+        if: env.GHRS_TOKEN == ''
+        run: |
+          echo "::notice::Skipping github-repo-stats: repository secret 'ghrs_github_api_token' is not configured."
+
       - name: run-ghrs
+        if: env.GHRS_TOKEN != ''
         # Use latest release.
         uses: jgehrcke/github-repo-stats@RELEASE
         with:

@@ -13,6 +13,7 @@
     "test": "node --test test/*.test.mjs test/setup/*.test.mjs",
     "production": "NODE_ENV=production",
     "setup": "tsx src/setup/setup.ts",
+    "seed:sample": "tsx src/setup/seedSample.ts",
     "upgrade": "node src/setup/upgrade.js",
     "reset": "tsx src/setup/reset.ts"
   },
