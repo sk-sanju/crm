@@ -80,8 +80,6 @@ const updateProfile = async (userModel: string, req: Request, res: Response) => 
   };
   if (uploadedPhotoPath) {
     updates.photo = uploadedPhotoPath;
-  } else if (typeof rawBody.photo === 'string' && rawBody.photo.startsWith('https://img402.dev/')) {
-    updates.photo = rawBody.photo;
   }
 
   const result = await User.findOneAndUpdate(

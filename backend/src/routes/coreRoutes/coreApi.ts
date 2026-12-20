@@ -8,7 +8,7 @@ const adminController = require('@/controllers/coreControllers/adminController')
 const settingController = require('@/controllers/coreControllers/settingController');
 const dashboardController = require('@/controllers/coreControllers/dashboardController');
 
-const { img402Upload } = require('@/middlewares/uploadMiddleware');
+const { localUpload } = require('@/middlewares/uploadMiddleware');
 
 // //_______________________________ Admin management_______________________________
 
@@ -22,7 +22,7 @@ router.route('/admin/profile/password').patch(catchErrors(adminController.update
 router
   .route('/admin/profile/update')
   .patch(
-    img402Upload({ fileType: 'image', fieldName: 'photo' }),
+    localUpload({ directory: 'admin', fieldName: 'photo', required: false }),
     catchErrors(adminController.updateProfile)
   );
 
@@ -43,13 +43,23 @@ router.route('/setting/listBySettingKey').get(catchErrors(settingController.list
 router.route('/setting/updateBySettingKey').patch(catchErrors(settingController.updateBySettingKey));
 router.route('/setting/updateBySettingKey/:settingKey').patch(catchErrors(settingController.updateBySettingKey));
 router.route('/setting/upload').patch(
-  img402Upload({ fileType: 'image', fieldName: 'settingValue' }),
+  localUpload({
+    directory: 'setting',
+    fieldName: 'settingValue',
+    required: true,
+    settingKeyParam: 'settingKey',
+  }),
   catchErrors(settingController.updateBySettingKey)
 );
 router
   .route('/setting/upload/:settingKey')
   .patch(
-    img402Upload({ fileType: 'image', fieldName: 'settingValue' }),
+    localUpload({
+      directory: 'setting',
+      fieldName: 'settingValue',
+      required: true,
+      settingKeyParam: 'settingKey',
+    }),
     catchErrors(settingController.updateBySettingKey)
   );
 router.route('/setting/updateManySetting').patch(catchErrors(settingController.updateManySetting));

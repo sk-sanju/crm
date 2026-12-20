@@ -7,7 +7,7 @@
   },
   "scripts": {
     "start": "node dist/server.js",
-    "dev": "tsx watch src/server.ts --exclude public/",
+    "dev": "tsx watch src/server.ts --exclude public/ --exclude storage/",
     "build": "tsc -p tsconfig.build.json && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs test/setup/*.test.mjs",

@@ -49,7 +49,7 @@ app.use(compression());
 app.use('/api', coreAuthRouter);
 app.use('/api', requireDatabase, adminAuth.isValidAuthToken, coreApiRouter);
 app.use('/api', requireDatabase, adminAuth.isValidAuthToken, erpApiRouter);
-app.use('/download', coreDownloadRouter);
+app.use('/download', requireDatabase, coreDownloadRouter);
 app.use(
   '/public',
   (_req: Request, res: Response, next: NextFunction) => {

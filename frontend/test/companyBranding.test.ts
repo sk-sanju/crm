@@ -18,8 +18,8 @@ describe('companyBranding', () => {
   });
 
   it('preserves uploaded remote URLs and resolves relative custom upload paths against BASE_URL', () => {
-    expect(resolveCustomCompanyLogoUrl('https://i.img402.dev/as74fgwayh.jpg')).toBe(
-      'https://i.img402.dev/as74fgwayh.jpg'
+    expect(resolveCustomCompanyLogoUrl('https://cdn.example.com/custom-logo.png')).toBe(
+      'https://cdn.example.com/custom-logo.png'
     );
     expect(resolveCustomCompanyLogoUrl('public/uploads/setting/custom-logo.png')).toBe(
       'http://localhost:8888/public/uploads/setting/custom-logo.png'

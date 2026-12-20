@@ -1,10 +1,33 @@
-const pug = require('pug');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-const { pathToFileURL } = require('url');
-const { spawn, execFileSync } = require('child_process');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+const { spawn, execFileSync } = require('node:child_process');
 const dayjs = require('dayjs');
+const pug = require('pug');
+
+const {
+  ALLOWED_UPLOAD_DIRECTORIES,
+  getBundledUploadsRoot,
+  getUploadsRoot,
+} = require('@/config/storage');
+const { loadBackendEnv } = require('@/config/env');
+const useLanguage = require('@/locale/useLanguage');
+const { loadSettings } = require('@/middlewares/settings');
+const { useDate, useMoney } = require('@/settings');
+const { isPathInside } = require('@/utils/is-path-inside');
+const { detectImageFormat } = require('@/utils/magicBytes');
+
+const MAX_CONCURRENT_PDF_RENDERS = 2;
+const RENDER_TIMEOUT_MS = 30_000;
+const QUEUE_TIMEOUT_MS = 45_000;
+const SAFE_IMAGE_FILENAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}\.(png|jpe?g|gif|webp)$/i;
+
+const pugFiles = ['invoice', 'offer', 'quote', 'payment'];
+const waitQueue: Array<() => void> = [];
+let activeRenders = 0;
+const inFlightTargets = new Map<string, Promise<void>>();
 
 const formatTemplateDate = (input?: string | Date | null) => ({
   format: (fmt: string) => {
@@ -13,6 +36,33 @@ const formatTemplateDate = (input?: string | Date | null) => ({
     return parsed.isValid() ? parsed.format(fmt) : '';
   },
 });
+
+async function withRenderSlot<T>(task: () => Promise<T>): Promise<T> {
+  if (activeRenders >= MAX_CONCURRENT_PDF_RENDERS) {
+    await new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const idx = waitQueue.indexOf(releaseAndContinue);
+        if (idx >= 0) waitQueue.splice(idx, 1);
+        reject(new Error('PDF renderer queue timed out.'));
+      }, QUEUE_TIMEOUT_MS);
+
+      const releaseAndContinue = () => {
+        clearTimeout(timer);
+        resolve();
+      };
+      waitQueue.push(releaseAndContinue);
+    });
+  }
+
+  activeRenders += 1;
+  try {
+    return await task();
+  } finally {
+    activeRenders -= 1;
+    const nextWaiter = waitQueue.shift();
+    if (nextWaiter) nextWaiter();
+  }
+}
 
 function findChrome(): string | null {
   const envCandidates = [
@@ -81,21 +131,87 @@ function findChrome(): string | null {
   return null;
 }
 
+function resolveLocalLogoDataUri(rawLogo: unknown): string {
+  if (typeof rawLogo !== 'string') return '';
+  let candidate = rawLogo.trim().replace(/\\/g, '/');
+  if (!candidate) return '';
+
+  if (/^https?:\/\//i.test(candidate)) {
+    const allowedPublicBase = String(process.env.PUBLIC_SERVER_FILE || '').trim();
+    if (!allowedPublicBase) return '';
+    try {
+      const logoUrl = new URL(candidate);
+      const baseUrl = new URL(allowedPublicBase);
+      if (logoUrl.origin !== baseUrl.origin) {
+        return '';
+      }
+      candidate = logoUrl.pathname;
+    } catch {
+      return '';
+    }
+  }
+
+  const normalized = candidate.replace(/^\/+/, '');
+  if (!normalized.startsWith('public/uploads/')) {
+    return '';
+  }
+
+  const segments = normalized.slice('public/uploads/'.length).split('/');
+  if (segments.length !== 2) {
+    return '';
+  }
+  const [directory, filename] = segments;
+  if (!ALLOWED_UPLOAD_DIRECTORIES.has(directory) || !SAFE_IMAGE_FILENAME_RE.test(filename)) {
+    return '';
+  }
+
+  for (const root of [getUploadsRoot(), getBundledUploadsRoot()]) {
+    const resolvedRoot = path.resolve(root);
+    const filePath = path.resolve(resolvedRoot, directory, filename);
+    if (!isPathInside(filePath, resolvedRoot) || !fs.existsSync(filePath)) {
+      continue;
+    }
+    const stat = fs.lstatSync(filePath);
+    if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 2 * 1024 * 1024) {
+      continue;
+    }
+    const bytes = fs.readFileSync(filePath);
+    const detected = detectImageFormat(bytes);
+    if (!detected) {
+      continue;
+    }
+    return `data:${detected.mime};base64,${bytes.toString('base64')}`;
+  }
+
+  return '';
+}
+
 async function renderPdfWithChrome(
   chrome: string,
   absoluteHtml: string,
   absoluteTarget: string
 ): Promise<void> {
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xeno-chrome-'));
+  const targetDir = path.dirname(absoluteTarget);
+  const stagedTarget = path.join(targetDir, `.${path.basename(absoluteTarget)}.${crypto.randomUUID()}.tmp`);
   const fileUrl = pathToFileURL(absoluteHtml).href;
   const args = [
     '--headless=new',
     '--disable-gpu',
     '--no-sandbox',
     '--disable-setuid-sandbox',
+    '--disable-dev-shm-usage',
+    '--disable-javascript',
+    '--disable-extensions',
+    '--disable-background-networking',
+    '--disable-component-update',
+    '--disable-default-apps',
+    '--proxy-server=http://127.0.0.1:0',
+    '--proxy-bypass-list=<-loopback>',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
     `--user-data-dir=${userDataDir}`,
     '--no-pdf-header-footer',
-    `--print-to-pdf=${absoluteTarget}`,
+    `--print-to-pdf=${stagedTarget}`,
     fileUrl,
   ];
 
@@ -119,14 +235,18 @@ async function renderPdfWithChrome(
           // ignore
         }
         reject(new Error('PDF generation timed out after 30s.'));
-      }, 30000);
+      }, RENDER_TIMEOUT_MS);
 
       child.on('exit', (code: number | null) => {
         clearTimeout(timer);
         if (timedOut) return;
-        if (code && code !== 0 && !fs.existsSync(absoluteTarget)) {
+        if (code && code !== 0 && !fs.existsSync(stagedTarget)) {
           const detail = stderr.trim();
-          reject(new Error(detail ? `Chrome exited with code ${code}: ${detail}` : `Chrome exited with code ${code}.`));
+          reject(
+            new Error(
+              detail ? `Chrome exited with code ${code}: ${detail}` : `Chrome exited with code ${code}.`
+            )
+          );
           return;
         }
         resolve();
@@ -138,10 +258,19 @@ async function renderPdfWithChrome(
       });
     });
 
-    if (!fs.existsSync(absoluteTarget)) {
+    if (!fs.existsSync(stagedTarget)) {
       throw new Error('PDF file was not generated.');
     }
+
+    fs.renameSync(stagedTarget, absoluteTarget);
   } finally {
+    try {
+      if (fs.existsSync(stagedTarget)) {
+        fs.unlinkSync(stagedTarget);
+      }
+    } catch {
+      // ignore cleanup errors
+    }
     try {
       fs.rmSync(userDataDir, { recursive: true, force: true });
     } catch {
@@ -150,83 +279,26 @@ async function renderPdfWithChrome(
   }
 }
 
-const { loadSettings } = require('@/middlewares/settings');
-const useLanguage = require('@/locale/useLanguage');
-const { useMoney, useDate } = require('@/settings');
-const { loadBackendEnv } = require('@/config/env');
-
-const pugFiles = ['invoice', 'offer', 'quote', 'payment'];
-
-loadBackendEnv(path.join(__dirname, '..', '..', '..'));
+loadBackendEnv(path.join(__dirname, '..', '..'));
 
 module.exports.findChrome = findChrome;
+module.exports.resolveLocalLogoDataUri = resolveLocalLogoDataUri;
 
 module.exports.generatePdf = async (
   modelName: string,
   info: { filename?: string; format?: string; targetLocation: string } = {
     filename: 'pdf_file',
-    format: 'A5',
+    format: 'A4',
     targetLocation: '',
   },
   result: unknown,
   callback?: () => Promise<unknown> | unknown
 ) => {
   const { targetLocation } = info;
-  console.log('generatePdf start', targetLocation, new Date().toISOString());
-
-  if (!pugFiles.includes(modelName.toLowerCase())) {
+  const lowerModel = modelName.toLowerCase();
+  if (!pugFiles.includes(lowerModel)) {
     throw new Error(`No PDF template configured for '${modelName}'.`);
   }
-
-  // if PDF already exists, then delete it and create a new PDF
-  if (fs.existsSync(targetLocation)) {
-    fs.unlinkSync(targetLocation);
-  }
-
-  const settings = await loadSettings();
-  const selectedLang = settings['xeno_app_language'];
-  const translate = useLanguage({ selectedLang });
-
-  const {
-    currency_symbol,
-    currency_position,
-    decimal_sep,
-    thousand_sep,
-    cent_precision,
-    zero_format,
-  } = settings;
-
-  const { moneyFormatter } = useMoney({
-    settings: {
-      currency_symbol,
-      currency_position,
-      decimal_sep,
-      thousand_sep,
-      cent_precision,
-      zero_format,
-    },
-  });
-  const { dateFormat } = useDate({ settings });
-
-  const rawPublicBase =
-    process.env.PUBLIC_SERVER_FILE || `http://localhost:${process.env.PORT || 8888}/`;
-  const normalizedPublicBase = rawPublicBase.replace(/\/+$/, '');
-  settings.public_server_file = `${normalizedPublicBase}/`;
-
-  // Support both legacy local paths and absolute img402 (or other) URLs
-  if (settings.company_logo && !/^https?:\/\//i.test(String(settings.company_logo))) {
-    const logoPath = String(settings.company_logo).replace(/^\/+/, '');
-    settings.company_logo = `${normalizedPublicBase}/${logoPath}`;
-  }
-
-  const htmlContent = pug.renderFile(path.join(__dirname, '../../pdf', modelName + '.pug'), {
-    model: result,
-    settings,
-    translate,
-    dateFormat: dateFormat || 'DD/MM/YYYY',
-    moneyFormatter,
-    moment: formatTemplateDate,
-  });
 
   const chrome = findChrome();
   if (!chrome) {
@@ -236,20 +308,72 @@ module.exports.generatePdf = async (
   }
 
   const absoluteTarget = path.resolve(targetLocation);
-  const absoluteHtml = absoluteTarget.replace(/\.pdf$/i, '.html');
-  fs.mkdirSync(path.dirname(absoluteTarget), { recursive: true });
+  const existingFlight = inFlightTargets.get(absoluteTarget);
+  if (existingFlight) {
+    await existingFlight;
+    if (callback) await callback();
+    return;
+  }
 
-  try {
-    fs.writeFileSync(absoluteHtml, htmlContent, 'utf8');
-    await renderPdfWithChrome(chrome, absoluteHtml, absoluteTarget);
-  } finally {
+  const renderTask = (async () => {
+    const settings = await loadSettings();
+    const selectedLang = settings['xeno_app_language'];
+    const translate = useLanguage({ selectedLang });
+
+    const {
+      currency_symbol,
+      currency_position,
+      decimal_sep,
+      thousand_sep,
+      cent_precision,
+      zero_format,
+    } = settings;
+
+    const { moneyFormatter } = useMoney({
+      settings: {
+        currency_symbol,
+        currency_position,
+        decimal_sep,
+        thousand_sep,
+        cent_precision,
+        zero_format,
+      },
+    });
+    const { dateFormat } = useDate({ settings });
+
+    // Embed local logo as data URI; never forward arbitrary remote URLs into headless Chrome.
+    settings.company_logo = resolveLocalLogoDataUri(settings.company_logo);
+
+    const htmlContent = pug.renderFile(path.join(__dirname, '../../pdf', `${modelName}.pug`), {
+      model: result,
+      settings,
+      translate,
+      dateFormat: dateFormat || 'DD/MM/YYYY',
+      moneyFormatter,
+      moment: formatTemplateDate,
+    });
+
+    const htmlTempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'xeno-pdf-html-'));
+    const absoluteHtml = path.join(htmlTempDir, `${lowerModel}.html`);
+    fs.mkdirSync(path.dirname(absoluteTarget), { recursive: true });
+
     try {
-      if (fs.existsSync(absoluteHtml)) {
-        fs.unlinkSync(absoluteHtml);
+      fs.writeFileSync(absoluteHtml, htmlContent, 'utf8');
+      await withRenderSlot(() => renderPdfWithChrome(chrome, absoluteHtml, absoluteTarget));
+    } finally {
+      try {
+        fs.rmSync(htmlTempDir, { recursive: true, force: true });
+      } catch {
+        // ignore cleanup errors
       }
-    } catch {
-      // ignore cleanup errors
     }
+  })();
+
+  inFlightTargets.set(absoluteTarget, renderTask);
+  try {
+    await renderTask;
+  } finally {
+    inFlightTargets.delete(absoluteTarget);
   }
 
   if (callback) await callback();

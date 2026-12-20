@@ -1,7 +1,7 @@
-const img402Upload = require('./img402Upload');
+const localUpload = require('./localUpload');
 
 module.exports = {
-  img402Upload,
+  localUpload,
 };
 
 export {};
